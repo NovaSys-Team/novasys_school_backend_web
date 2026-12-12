@@ -1,0 +1,14 @@
+<header class="admin-header" th:fragment="header(pageTitle)">
+    <button class="sidebar-toggle" type="button" aria-label="Toggle navigation" aria-expanded="true">
+        <span></span><span></span><span></span>
+    </button>
+    <div class="breadcrumbs"><span>Workspace</span><span aria-hidden="true">/</span><strong th:text="${pageTitle}">Overview</strong></div>
+    <div class="header-actions">
+        <button class="icon-button" type="button" aria-label="Notifications"><span th:replace="~{fragments/admin-icons :: icon('bell')}"></span></button>
+        <div class="profile">
+            <div class="profile-mark" aria-hidden="true">AD</div>
+            <div class="profile-copy"><strong>Administrator</strong><span>Full workspace access</span></div>
+        </div>
+        <button class="sign-out" type="button">Sign out</button>
+    </div>
+</header>

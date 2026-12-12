@@ -1,0 +1,47 @@
+<aside class="admin-sidebar" th:fragment="sidebar(activePage)" aria-label="Admin navigation">
+    <div class="brand">
+        <span th:replace="~{fragments/admin-icons :: logo}"></span>
+        <div>
+            <div class="brand-name">NovaSys</div>
+            <div class="brand-subtitle">ADMIN CONTROL CENTER</div>
+        </div>
+    </div>
+
+    <div class="workspace-card">
+        <div class="workspace-mark" aria-hidden="true">N</div>
+        <div><strong>School transport</strong><span>Administrator workspace</span></div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-group">
+            <p class="nav-group-title">OPERATIONS</p>
+            <a class="nav-item" data-page="overview" th:classappend="${activePage == 'overview'} ? ' is-active' : ''" href="/admin/dashboard"><span th:replace="~{fragments/admin-icons :: icon('overview')}"></span><span>Overview</span></a>
+            <a class="nav-item nav-item--future" data-page="driver-verification" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('verification')}"></span><span>Driver Verification</span></a>
+            <a class="nav-item nav-item--future" data-page="live-trips" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('trips')}"></span><span>Live Trips &amp; Incidents</span></a>
+        </div>
+        <div class="nav-group">
+            <p class="nav-group-title">FINANCE</p>
+            <a class="nav-item nav-item--future" data-page="payments" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('payments')}"></span><span>Payments &amp; Settlements</span></a>
+        </div>
+        <div class="nav-group">
+            <p class="nav-group-title">SUPPORT</p>
+            <a class="nav-item nav-item--future" data-page="support" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('support')}"></span><span>Support Desk</span></a>
+        </div>
+        <div class="nav-group">
+            <p class="nav-group-title">NETWORK</p>
+            <a class="nav-item nav-item--future" data-page="drivers-vehicles" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('fleet')}"></span><span>Drivers &amp; Vehicles</span></a>
+            <a class="nav-item nav-item--future" data-page="routes-calendar" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('routes')}"></span><span>Routes &amp; School Calendar</span></a>
+            <a class="nav-item nav-item--future" data-page="students-vehicles" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('students')}"></span><span>Students &amp; Assigned Vehicles</span></a>
+        </div>
+        <div class="nav-group">
+            <p class="nav-group-title">INSIGHTS</p>
+            <a class="nav-item nav-item--future" data-page="reports" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('reports')}"></span><span>Reports</span></a>
+        </div>
+        <div class="nav-group">
+            <p class="nav-group-title">COMMUNICATIONS</p>
+            <a class="nav-item nav-item--future" data-page="notifications" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('notification')}"></span><span>Send Notification</span></a>
+        </div>
+    </nav>
+
+    <div class="sidebar-status"><span class="status-dot"></span>Prototype workspace</div>
+</aside>
