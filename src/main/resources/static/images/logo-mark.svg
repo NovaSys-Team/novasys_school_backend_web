@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" width="44" height="44" role="img" aria-label="NovaSys logo">
+  <rect x="0" y="0" width="44" height="44" rx="13" fill="#FFFFFF"/>
+  <path d="M15.5 28.5V15.5L28.5 28.5V15.5" fill="none" stroke="#0A7C70" stroke-width="2.81667" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28.5" cy="15.5" r="1.7333" fill="#FF7A59" stroke="#FF7A59" stroke-width="2.81667" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

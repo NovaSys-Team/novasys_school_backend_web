@@ -1,0 +1,67 @@
+/* NovaSys Admin design tokens. Reused by every admin page. */
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("/fonts/PlusJakartaSans-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("/fonts/PlusJakartaSans-SemiBold.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    src: url("/fonts/PlusJakartaSans-Bold.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --ns-brand-dark: #0B3B3A;
+    --ns-surface: #F4F8F7;
+    --ns-primary: #0A7C70;
+    --ns-primary-hover: #0A6A60;
+    --ns-primary-pressed: #075951;
+    --ns-route-dot: #0E9F8E;
+    --ns-coral: #FF7A59;
+    --ns-bus-window: #FFF4EF;
+    --ns-ink: #0F2A29;
+    --ns-ink-muted: #5E6F6D;
+    --ns-ink-subtle: #4A5D5B;
+    --ns-border: #DCE5E3;
+    --ns-border-strong: #8A9B98;
+    --ns-notice-bg: #E6F5F3;
+    --ns-brand-paragraph: #CDE7E2;
+    --ns-input-ink: #000000;
+    --ns-danger: #B3261E;
+    --ns-danger-bg: #FDECEA;
+    --ns-focus: #0E9F8E;
+    --ns-white: #FFFFFF;
+
+    --ns-radius-tile: 13px;
+    --ns-radius-input: 14px;
+    --ns-radius-notice: 12px;
+    --ns-radius-check: 4px;
+
+    --ns-font: "Plus Jakarta Sans", "Inter", system-ui, -apple-system,
+        "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+html,
+body {
+    font-family: var(--ns-font);
+    color: var(--ns-ink);
+    background: var(--ns-surface);
+    margin: 0;
+}
+
+* {
+    box-sizing: border-box;
+}
