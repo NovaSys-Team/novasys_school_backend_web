@@ -12,6 +12,8 @@ public interface RouteRepository extends JpaRepository<Route, Long> {
 
     List<Route> findByDriverId(Long driverId);
 
+    Optional<Route> findByDriverIdAndIsActiveTrue(Long driverId);
+
     List<Route> findByIsActiveTrue();
 
     Optional<Route> findByIdAndIsActiveTrue(Long id);
