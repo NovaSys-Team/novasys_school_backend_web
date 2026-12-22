@@ -43,9 +43,8 @@
 
             <form class="signin__form"
                   id="signin-form"
-                  th:data-success-url="@{/admin/dashboard}"
                   method="post"
-                  action="/admin/sign-in"
+                  th:action="@{/admin/sign-in}"
                   novalidate>
 
                 <div class="field" data-field="email">
@@ -89,7 +88,7 @@
 
                 <button type="submit" class="signin__submit">Sign in</button>
 
-                <p class="signin__status" id="form-status" role="status" aria-live="polite"></p>
+                <p class="signin__status" id="form-status" role="status" aria-live="polite" th:data-tone="${statusTone}" th:text="${statusMessage}"></p>
             </form>
 
             <aside class="notice" role="note">

@@ -21,5 +21,6 @@
         <a class="nav-item nav-item--future" data-page="routes-calendar" th:classappend="${activePage == 'routes-calendar'} ? ' is-active' : ''" href="#" aria-disabled="true"><span th:replace="~{fragments/admin-icons :: icon('routes')}"></span><span>Routes &amp; calendar</span></a>
     </nav>
 
-    <button class="nav-item sign-out" type="button"><span th:replace="~{fragments/admin-icons :: icon('sign-out')}"></span><span>Sign out</span></button>
+    <form id="sign-out-form" method="post" th:action="@{/admin/sign-out}" hidden></form>
+    <button class="nav-item sign-out" type="submit" form="sign-out-form"><span th:replace="~{fragments/admin-icons :: icon('sign-out')}"></span><span>Sign out</span></button>
 </aside>
