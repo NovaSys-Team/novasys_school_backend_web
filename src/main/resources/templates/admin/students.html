@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' · NovaSys'">Students · NovaSys</title>
+    <link rel="stylesheet" th:href="@{/css/admin-shell.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-students.css}">
+</head>
+<body>
+<!--/* The page content sits inside the replaced element so that only the layout renders it. */-->
+<div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}">
+<main class="admin-content" th:fragment="pageContent">
+    <section class="panel students-panel" aria-label="Student list">
+        <div class="students-scroll">
+            <table class="students-table">
+                <thead>
+                <tr><th scope="col">Student</th><th scope="col">School</th><th scope="col">Assigned vehicle</th><th scope="col">Fee</th><th scope="col">Today</th></tr>
+                </thead>
+                <tbody>
+                <tr class="student-row" th:each="student : ${roster.students}">
+                    <td>
+                        <div class="student-cell">
+                            <span class="avatar avatar--small" th:classappend="'avatar--' + ${student.avatarColor}" aria-hidden="true" th:text="${student.initial}">S</span>
+                            <div>
+                                <strong class="student-name" th:text="${student.name}">Name</strong>
+                                <span class="cell-note" th:text="${student.grade}">Grade</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td th:text="${student.school}">School</td>
+                    <td>
+                        <strong th:classappend="${student.assigned} ? '' : 'tone-text--coral'" th:text="${student.plate ?: 'No vehicle'}">Plate</strong>
+                        <span class="cell-note" th:text="${student.vehicleNote}">Driver</span>
+                    </td>
+                    <td><span class="fee-pill" th:classappend="'tone--' + ${student.fee.tone}" th:text="${student.fee.label}">Paid</span></td>
+                    <td><strong class="today-status" th:classappend="'tone-text--' + ${student.today.tone}" th:text="${student.today.label}">At school</strong></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</div>
+
+<script th:src="@{/js/admin-shell.js}"></script>
+</body>
+</html>

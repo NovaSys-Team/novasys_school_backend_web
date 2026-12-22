@@ -1,0 +1,15 @@
+.students-panel { padding: 8px 16px 15px; }
+.students-scroll { overflow-x: auto; }
+.students-table { width: 100%; min-width: 650px; border-collapse: collapse; }
+.students-table th { height: 40px; padding: 0 8px; color: var(--muted); font-size: 12px; font-weight: 600; text-align: left; }
+.students-table td { height: 61px; padding: 8px; border-top: 1px solid var(--divider); }
+.students-table th:nth-child(1) { width: 31.2%; }
+.students-table th:nth-child(2) { width: 15.3%; }
+.students-table th:nth-child(3) { width: 27.7%; }
+.students-table th:nth-child(4) { width: 12.7%; }
+.students-table td > strong { display: block; font-size: 14px; line-height: 17px; }
+.student-cell { align-items: center; display: flex; gap: 10px; }
+.student-name { font-size: 14px; line-height: 17px; }
+.cell-note { display: block; color: var(--muted); font-size: 12px; line-height: 14px; }
+.fee-pill { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 16px; }
+.students-table td > .today-status { font-size: 13px; white-space: nowrap; }
