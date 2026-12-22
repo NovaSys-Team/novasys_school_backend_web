@@ -68,6 +68,16 @@ class AuthControllerTests {
     }
 
     @Test
+    void spacesAroundTheEmailAreRemovedBeforeRegistering() throws Exception {
+        register("Test Parent", "  Test.Parent@Example.COM  ", PASSWORD, "+94770000001", "PARENT")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.email", is(PARENT_EMAIL)));
+
+        assertThat(userRepository.findByEmailIgnoreCase(PARENT_EMAIL))
+                .hasValueSatisfying(user -> assertThat(user.getEmail()).isEqualTo(PARENT_EMAIL));
+    }
+
+    @Test
     void aDuplicateEmailIsRejectedWhateverItsCase() throws Exception {
         save(PARENT_EMAIL, Role.PARENT);
         long count = userRepository.count();

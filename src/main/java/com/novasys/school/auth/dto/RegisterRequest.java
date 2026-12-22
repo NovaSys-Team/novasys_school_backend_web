@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
  * Body of POST /api/auth/register. Maximum lengths match the users table columns.
@@ -22,9 +23,11 @@ public class RegisterRequest {
     @Size(max = 160, message = "Full name must be at most 160 characters")
     private String fullName;
 
+    /** Spaces around the email are removed while the JSON is read, before @Email checks it. */
     @NotBlank(message = "Email is required")
     @Email(message = "Email must be a valid email address")
     @Size(max = 160, message = "Email must be at most 160 characters")
+    @JsonDeserialize(using = StripSpacesDeserializer.class)
     private String email;
 
     @NotBlank(message = "Password is required")
