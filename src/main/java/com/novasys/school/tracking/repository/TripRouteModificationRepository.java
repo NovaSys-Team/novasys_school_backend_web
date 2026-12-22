@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface TripRouteModificationRepository extends JpaRepository<TripRouteModification, Long> {
@@ -15,5 +16,5 @@ public interface TripRouteModificationRepository extends JpaRepository<TripRoute
 
     List<TripRouteModification> findByTripIdAndStudentId(Long tripId, Long studentId);
 
-    boolean existsByTripIdAndStudentIdAndModificationType(Long tripId, Long studentId, String modificationType);
+    Optional<TripRouteModification> findTopByTripIdAndStudentIdOrderByIdDesc(Long tripId, Long studentId);
 }

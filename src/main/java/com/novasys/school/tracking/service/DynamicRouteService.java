@@ -58,8 +58,7 @@ public class DynamicRouteService {
         Student student = findStudent(studentId);
         Route route = trip.getRoute();
 
-        if (modificationRepository.existsByTripIdAndStudentIdAndModificationType(
-                tripId, studentId, EXCLUDED)) {
+        if (isCurrentlyExcluded(tripId, studentId)) {
             throw new TrackingException(
                     "Student " + studentId + " is already excluded from trip " + tripId,
                     HttpStatus.CONFLICT);
@@ -93,8 +92,7 @@ public class DynamicRouteService {
         Trip trip = findTrip(tripId);
         Student student = findStudent(studentId);
 
-        if (!modificationRepository.existsByTripIdAndStudentIdAndModificationType(
-                tripId, studentId, EXCLUDED)) {
+        if (!isCurrentlyExcluded(tripId, studentId)) {
             throw new TrackingException(
                     "Student " + studentId + " is not excluded from trip " + tripId,
                     HttpStatus.BAD_REQUEST);
@@ -185,12 +183,18 @@ public class DynamicRouteService {
                 .entrySet().stream()
                 .filter(entry -> {
                     TripRouteModification latest = entry.getValue().stream()
-                            .reduce((a, b) -> a.getCreatedAt().isAfter(b.getCreatedAt()) ? a : b)
+                            .reduce((a, b) -> a.getId() > b.getId() ? a : b)
                             .orElse(null);
                     return latest != null && EXCLUDED.equals(latest.getModificationType());
                 })
                 .map(java.util.Map.Entry::getKey)
                 .collect(Collectors.toSet());
+    }
+
+    private boolean isCurrentlyExcluded(Long tripId, Long studentId) {
+        return modificationRepository.findTopByTripIdAndStudentIdOrderByIdDesc(tripId, studentId)
+                .map(m -> EXCLUDED.equals(m.getModificationType()))
+                .orElse(false);
     }
 
     private void broadcastRouteUpdate(Long tripId, RouteDTO route) {

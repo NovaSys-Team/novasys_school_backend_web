@@ -2,6 +2,7 @@ package com.novasys.school.tracking.controller;
 
 import com.novasys.school.tracking.dto.ApiResponse;
 import com.novasys.school.tracking.dto.GPSLocationDTO;
+import com.novasys.school.tracking.dto.GPSLocationResponseDTO;
 import com.novasys.school.tracking.dto.GeofenceEventDTO;
 import com.novasys.school.tracking.dto.LocationUpdateDTO;
 import com.novasys.school.tracking.dto.TrackingStatusDTO;
@@ -31,11 +32,11 @@ public class TrackingController {
     }
 
     @PostMapping("/location")
-    public ResponseEntity<ApiResponse<GPSLocation>> receiveLocation(
+    public ResponseEntity<ApiResponse<GPSLocationResponseDTO>> receiveLocation(
             @Valid @RequestBody GPSLocationDTO dto) {
         GPSLocation saved = trackingService.receiveGPSUpdate(dto);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(saved, "Location recorded"));
+                .body(ApiResponse.ok(GPSLocationResponseDTO.from(saved), "Location recorded"));
     }
 
     @GetMapping("/trips/{tripId}/location/latest")
@@ -46,7 +47,7 @@ public class TrackingController {
     }
 
     @GetMapping("/trips/{tripId}/location/history")
-    public ResponseEntity<ApiResponse<List<GPSLocation>>> getLocationHistory(
+    public ResponseEntity<ApiResponse<List<GPSLocationResponseDTO>>> getLocationHistory(
             @PathVariable Long tripId,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
@@ -60,7 +61,10 @@ public class TrackingController {
             to = LocalDateTime.now();
         }
 
-        List<GPSLocation> history = trackingService.getLocationHistory(tripId, from, to);
+        List<GPSLocationResponseDTO> history = trackingService.getLocationHistory(tripId, from, to)
+                .stream()
+                .map(GPSLocationResponseDTO::from)
+                .toList();
         return ResponseEntity.ok(ApiResponse.ok(history, history.size() + " points"));
     }
 
