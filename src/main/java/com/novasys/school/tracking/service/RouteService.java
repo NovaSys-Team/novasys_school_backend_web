@@ -122,8 +122,8 @@ public class RouteService {
         route.setEstimatedDurationMinutes(estimatedMinutes);
         routeRepository.save(route);
 
-        log.info("Route {} built: {:.2f} km, ~{} min, {} stops",
-                routeId, totalKm, estimatedMinutes, stops.size());
+        log.info("Route {} built: {} km, ~{} min, {} stops",
+                routeId, route.getTotalDistanceKm(), estimatedMinutes, stops.size());
         return toDTO(route, stops);
     }
 
@@ -176,7 +176,7 @@ public class RouteService {
         route.setEstimatedDurationMinutes((int) Math.ceil(totalKm / AVERAGE_SPEED_KMH * 60));
         routeRepository.save(route);
 
-        log.info("Route {} stops reordered, new distance: {:.2f} km", routeId, totalKm);
+        log.info("Route {} stops reordered, new distance: {} km", routeId, route.getTotalDistanceKm());
         return toDTO(route, stops);
     }
 

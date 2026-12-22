@@ -164,8 +164,8 @@ public class GeofenceService {
                 String destination = "/topic/trips/" + tripId + "/geofence";
                 messagingTemplate.convertAndSend(destination, dto);
 
-                log.info("Geofence {} — trip={}, stop={}, distance={:.0f}m",
-                        detectedType, tripId, geofence.getRouteStop().getId(), distance);
+                log.info("Geofence {} — trip={}, stop={}, distance={}m",
+                        detectedType, tripId, geofence.getRouteStop().getId(), Math.round(distance));
             }
         }
 
