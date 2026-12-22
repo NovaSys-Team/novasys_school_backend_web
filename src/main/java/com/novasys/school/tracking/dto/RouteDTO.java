@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -23,7 +24,8 @@ public class RouteDTO {
     private boolean isActive;
     private Double totalDistanceKm;
     private Integer estimatedDurationMinutes;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
-    /** Optional — populated only when the caller wants the stops inline. */
     private List<RouteStopDTO> stops;
 }
