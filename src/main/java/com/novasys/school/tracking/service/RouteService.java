@@ -20,7 +20,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -59,6 +62,12 @@ public class RouteService {
         Vehicle vehicle = vehicleRepository.findById(vehicleId)
                 .orElseThrow(() -> new TrackingException(
                         "Vehicle not found: " + vehicleId, HttpStatus.NOT_FOUND));
+
+        // One route serves both the morning and afternoon trips, so a driver has at most one active route.
+        if (routeRepository.findByDriverIdAndIsActiveTrue(driverId).isPresent()) {
+            throw new TrackingException(
+                    "Driver " + driverId + " already has an active route", HttpStatus.CONFLICT);
+        }
 
         Route route = Route.builder()
                 .name(routeName)
@@ -122,8 +131,8 @@ public class RouteService {
         route.setEstimatedDurationMinutes(estimatedMinutes);
         routeRepository.save(route);
 
-        log.info("Route {} built: {:.2f} km, ~{} min, {} stops",
-                routeId, totalKm, estimatedMinutes, stops.size());
+        log.info("Route {} built: {} km, ~{} min, {} stops",
+                routeId, route.getTotalDistanceKm(), estimatedMinutes, stops.size());
         return toDTO(route, stops);
     }
 
@@ -158,10 +167,19 @@ public class RouteService {
     public RouteDTO updateStopOrder(Long routeId, List<Long> stopIdsInOrder) {
         Route route = findActiveRoute(routeId);
 
+        Map<Long, RouteStop> activeStops = routeStopRepository.findByRouteIdAndIsActiveTrue(routeId)
+                .stream()
+                .collect(Collectors.toMap(RouteStop::getId, s -> s));
+        if (stopIdsInOrder.size() != activeStops.size()
+                || !new HashSet<>(stopIdsInOrder).equals(activeStops.keySet())) {
+            throw new TrackingException(
+                    "The list must contain each active stop of route " + routeId
+                            + " exactly once: " + activeStops.keySet(),
+                    HttpStatus.BAD_REQUEST);
+        }
+
         for (int i = 0; i < stopIdsInOrder.size(); i++) {
-            RouteStop stop = routeStopRepository.findById(stopIdsInOrder.get(i))
-                    .orElseThrow(() -> new TrackingException(
-                            "RouteStop not found", HttpStatus.NOT_FOUND));
+            RouteStop stop = activeStops.get(stopIdsInOrder.get(i));
             stop.setStopOrder(i + 1);
             routeStopRepository.save(stop);
         }
@@ -176,7 +194,7 @@ public class RouteService {
         route.setEstimatedDurationMinutes((int) Math.ceil(totalKm / AVERAGE_SPEED_KMH * 60));
         routeRepository.save(route);
 
-        log.info("Route {} stops reordered, new distance: {:.2f} km", routeId, totalKm);
+        log.info("Route {} stops reordered, new distance: {} km", routeId, route.getTotalDistanceKm());
         return toDTO(route, stops);
     }
 

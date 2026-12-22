@@ -2,6 +2,8 @@ package com.novasys.school.tracking.service;
 
 import com.novasys.school.entity.Student;
 import com.novasys.school.entity.Trip;
+import com.novasys.school.entity.enums.TripType;
+import com.novasys.school.tracking.entity.enums.StopType;
 import com.novasys.school.repository.StudentRepository;
 import com.novasys.school.repository.TripRepository;
 import com.novasys.school.tracking.dto.RouteDTO;
@@ -21,7 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -58,18 +59,13 @@ public class DynamicRouteService {
         Student student = findStudent(studentId);
         Route route = trip.getRoute();
 
-        if (modificationRepository.existsByTripIdAndStudentIdAndModificationType(
-                tripId, studentId, EXCLUDED)) {
+        if (isCurrentlyExcluded(tripId, studentId)) {
             throw new TrackingException(
                     "Student " + studentId + " is already excluded from trip " + tripId,
                     HttpStatus.CONFLICT);
         }
 
-        RouteStop stop = routeStopRepository
-                .findByRouteIdAndStudentIdAndIsActiveTrue(route.getId(), studentId)
-                .orElseThrow(() -> new TrackingException(
-                        "No active stop for student " + studentId + " on route " + route.getId(),
-                        HttpStatus.NOT_FOUND));
+        RouteStop stop = findStudentStop(trip, studentId);
 
         TripRouteModification modification = TripRouteModification.builder()
                 .trip(trip)
@@ -93,19 +89,13 @@ public class DynamicRouteService {
         Trip trip = findTrip(tripId);
         Student student = findStudent(studentId);
 
-        if (!modificationRepository.existsByTripIdAndStudentIdAndModificationType(
-                tripId, studentId, EXCLUDED)) {
+        if (!isCurrentlyExcluded(tripId, studentId)) {
             throw new TrackingException(
                     "Student " + studentId + " is not excluded from trip " + tripId,
                     HttpStatus.BAD_REQUEST);
         }
 
-        Route route = trip.getRoute();
-        RouteStop stop = routeStopRepository
-                .findByRouteIdAndStudentIdAndIsActiveTrue(route.getId(), studentId)
-                .orElseThrow(() -> new TrackingException(
-                        "No active stop for student " + studentId + " on route " + route.getId(),
-                        HttpStatus.NOT_FOUND));
+        RouteStop stop = findStudentStop(trip, studentId);
 
         TripRouteModification restoration = TripRouteModification.builder()
                 .trip(trip)
@@ -129,7 +119,7 @@ public class DynamicRouteService {
         Trip trip = findTrip(tripId);
         Route route = trip.getRoute();
 
-        Set<Long> excludedStudentIds = getExcludedStudentIds(tripId);
+        Set<Long> excludedStudentIds = modificationRepository.findExcludedStudentIds(tripId);
 
         List<RouteStop> allStops = routeStopRepository
                 .findByRouteIdAndIsActiveTrueOrderByStopOrder(route.getId());
@@ -177,20 +167,27 @@ public class DynamicRouteService {
                 .build();
     }
 
-    private Set<Long> getExcludedStudentIds(Long tripId) {
-        List<TripRouteModification> mods = modificationRepository.findByTripId(tripId);
+    /** The student's stop for this trip: the pickup on a morning trip, the drop-off on an afternoon trip. */
+    private RouteStop findStudentStop(Trip trip, Long studentId) {
+        Long routeId = trip.getRoute().getId();
+        List<RouteStop> stops = routeStopRepository
+                .findByRouteIdAndStudentIdAndIsActiveTrue(routeId, studentId);
+        if (stops.isEmpty()) {
+            throw new TrackingException(
+                    "No active stop for student " + studentId + " on route " + routeId,
+                    HttpStatus.NOT_FOUND);
+        }
+        StopType wanted = trip.getTripType() == TripType.AFTERNOON ? StopType.DROPOFF : StopType.PICKUP;
+        return stops.stream()
+                .filter(s -> s.getStopType() == wanted)
+                .findFirst()
+                .orElse(stops.get(0));
+    }
 
-        return mods.stream()
-                .collect(Collectors.groupingBy(m -> m.getStudent().getId()))
-                .entrySet().stream()
-                .filter(entry -> {
-                    TripRouteModification latest = entry.getValue().stream()
-                            .reduce((a, b) -> a.getCreatedAt().isAfter(b.getCreatedAt()) ? a : b)
-                            .orElse(null);
-                    return latest != null && EXCLUDED.equals(latest.getModificationType());
-                })
-                .map(java.util.Map.Entry::getKey)
-                .collect(Collectors.toSet());
+    private boolean isCurrentlyExcluded(Long tripId, Long studentId) {
+        return modificationRepository.findTopByTripIdAndStudentIdOrderByIdDesc(tripId, studentId)
+                .map(m -> EXCLUDED.equals(m.getModificationType()))
+                .orElse(false);
     }
 
     private void broadcastRouteUpdate(Long tripId, RouteDTO route) {
