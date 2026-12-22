@@ -18,9 +18,12 @@ public class GeofenceEventDTO {
     private Long geofenceId;
     private Long tripId;
     private Long driverId;
+    private Long routeStopId;
+    private String stopAddress;
     private EventType eventType;
     private Double distanceMeters;
     private Double latitude;
     private Double longitude;
     private LocalDateTime timestamp;
+    private LocalDateTime createdAt;
 }

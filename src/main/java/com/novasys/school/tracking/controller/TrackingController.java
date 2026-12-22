@@ -2,9 +2,11 @@ package com.novasys.school.tracking.controller;
 
 import com.novasys.school.tracking.dto.ApiResponse;
 import com.novasys.school.tracking.dto.GPSLocationDTO;
+import com.novasys.school.tracking.dto.GeofenceEventDTO;
 import com.novasys.school.tracking.dto.LocationUpdateDTO;
 import com.novasys.school.tracking.dto.TrackingStatusDTO;
 import com.novasys.school.tracking.entity.GPSLocation;
+import com.novasys.school.tracking.service.GeofenceService;
 import com.novasys.school.tracking.service.TrackingService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -20,9 +22,12 @@ import java.util.List;
 public class TrackingController {
 
     private final TrackingService trackingService;
+    private final GeofenceService geofenceService;
 
-    public TrackingController(TrackingService trackingService) {
+    public TrackingController(TrackingService trackingService,
+                              GeofenceService geofenceService) {
         this.trackingService = trackingService;
+        this.geofenceService = geofenceService;
     }
 
     @PostMapping("/location")
@@ -64,5 +69,12 @@ public class TrackingController {
             @PathVariable Long tripId) {
         TrackingStatusDTO status = trackingService.getTrackingStatus(tripId);
         return ResponseEntity.ok(ApiResponse.ok(status));
+    }
+
+    @GetMapping("/trips/{tripId}/geofence/status")
+    public ResponseEntity<ApiResponse<List<GeofenceEventDTO>>> getGeofenceStatus(
+            @PathVariable Long tripId) {
+        List<GeofenceEventDTO> events = geofenceService.getGeofenceEvents(tripId);
+        return ResponseEntity.ok(ApiResponse.ok(events));
     }
 }
