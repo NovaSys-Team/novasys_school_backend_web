@@ -36,15 +36,18 @@ public class TrackingService {
     private final BusLocationHistoryRepository busLocationHistoryRepository;
     private final TripRepository tripRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final GeofenceService geofenceService;
 
     public TrackingService(GPSLocationRepository gpsLocationRepository,
                            BusLocationHistoryRepository busLocationHistoryRepository,
                            TripRepository tripRepository,
-                           SimpMessagingTemplate messagingTemplate) {
+                           SimpMessagingTemplate messagingTemplate,
+                           GeofenceService geofenceService) {
         this.gpsLocationRepository = gpsLocationRepository;
         this.busLocationHistoryRepository = busLocationHistoryRepository;
         this.tripRepository = tripRepository;
         this.messagingTemplate = messagingTemplate;
+        this.geofenceService = geofenceService;
     }
 
     @Transactional
@@ -106,6 +109,14 @@ public class TrackingService {
                     .isLive(true)
                     .build();
             broadcastLocation(dto.getTripId(), update);
+
+            try {
+                geofenceService.checkGeofences(dto.getTripId(),
+                        dto.getLatitude(), dto.getLongitude());
+            } catch (Exception e) {
+                log.error("Geofence check failed for trip {} — GPS save unaffected",
+                        dto.getTripId(), e);
+            }
         }
 
         return saved;
