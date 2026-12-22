@@ -86,7 +86,8 @@
             return;
         }
 
-        setStatus("Sign-in isn't connected to a backend yet.", "info");
+        // No authentication yet: nothing is sent or stored, and any valid input is accepted.
+        window.location.assign(form.dataset.successUrl);
     });
 
     [emailInput, passwordInput].forEach(function (input) {

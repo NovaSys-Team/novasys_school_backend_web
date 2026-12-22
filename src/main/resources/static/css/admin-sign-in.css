@@ -42,7 +42,7 @@ body {
 .signin__brand-head {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 12px;
     position: relative;
     z-index: 2;
 }
@@ -62,7 +62,6 @@ body {
 .signin__brand-name {
     font-size: 22px;
     font-weight: 700;
-    letter-spacing: -0.01em;
     line-height: 1;
 }
 
@@ -70,16 +69,15 @@ body {
     position: absolute;
     left: 48px;
     right: 48px;
-    bottom: 54px;
+    bottom: 48px;
     z-index: 2;
 }
 
 .signin__headline {
-    margin: 0 0 24px;
+    margin: 0 0 12px;
     font-size: 36px;
     font-weight: 700;
     line-height: 44px;
-    letter-spacing: -0.015em;
     color: var(--ns-white);
 }
 
@@ -94,7 +92,7 @@ body {
 
 .signin__artwork {
     position: absolute;
-    right: -60px;
+    right: -140px;
     bottom: 0;
     width: 560px;
     height: auto;
@@ -106,38 +104,37 @@ body {
 /* ---------- Form ---------- */
 
 .signin__title {
-    margin: 0 0 8px;
+    margin: 0 0 5px;
     font-size: 28px;
     font-weight: 700;
-    line-height: 1.15;
+    line-height: 37px;
     color: var(--ns-ink);
-    letter-spacing: -0.01em;
 }
 
 .signin__subtitle {
-    margin: 0 0 28px;
+    margin: 0 0 16px;
     font-size: 15px;
     font-weight: 400;
-    line-height: 1.4;
+    line-height: 19px;
     color: var(--ns-ink-muted);
 }
 
 .signin__form {
     display: flex;
     flex-direction: column;
-    gap: 23px;
+    gap: 18px;
 }
 
 .field {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
 }
 
 .field__label {
     font-size: 13px;
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 17px;
     color: var(--ns-ink);
 }
 
@@ -174,10 +171,15 @@ body {
 
 .field__error {
     margin: 0;
-    min-height: 16px;
     font-size: 12px;
     line-height: 16px;
     color: var(--ns-danger);
+}
+
+/* Empty messages take no space, so the default layout matches the design. */
+.field__error:empty,
+.signin__status:empty {
+    display: none;
 }
 
 .field.is-invalid .field__input {
@@ -196,7 +198,7 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-top: -2px;
+    min-height: 24px;
 }
 
 .checkbox {
@@ -216,8 +218,9 @@ body {
 }
 
 .checkbox__box {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
+    margin-left: 3px;
     border: 2px solid var(--ns-border-strong);
     border-radius: var(--ns-radius-check);
     background: var(--ns-white);
@@ -265,7 +268,7 @@ body {
 .link {
     background: transparent;
     border: 0;
-    padding: 4px 2px;
+    padding: 0;
     font-family: inherit;
     font-size: 14px;
     font-weight: 700;
@@ -291,7 +294,6 @@ body {
 .signin__submit {
     height: 52px;
     width: 100%;
-    margin-top: 5px;
     border: 0;
     border-radius: var(--ns-radius-input);
     background: var(--ns-primary);
@@ -299,7 +301,6 @@ body {
     font-family: inherit;
     font-size: 16px;
     font-weight: 700;
-    letter-spacing: 0.01em;
     cursor: pointer;
     transition: background-color 150ms ease, transform 80ms ease;
 }
@@ -319,8 +320,7 @@ body {
 }
 
 .signin__status {
-    margin: 2px 0 0;
-    min-height: 18px;
+    margin: 0;
     font-size: 13px;
     line-height: 18px;
     color: var(--ns-ink-muted);
@@ -341,11 +341,11 @@ body {
     margin-top: 18px;
     background: var(--ns-notice-bg);
     border-radius: var(--ns-radius-notice);
-    padding: 12px 16px;
+    padding: 12px 14px;
     min-height: 62px;
     display: flex;
-    align-items: center;
-    gap: 12px;
+    align-items: flex-start;
+    gap: 10px;
     color: var(--ns-primary-hover);
 }
 
