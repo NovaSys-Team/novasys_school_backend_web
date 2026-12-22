@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface RouteStopRepository extends JpaRepository<RouteStop, Long> {
@@ -21,6 +22,10 @@ public interface RouteStopRepository extends JpaRepository<RouteStop, Long> {
     List<RouteStop> findByRouteIdAndStopType(Long routeId, StopType stopType);
 
     List<RouteStop> findByStudentId(Long studentId);
+
+    Optional<RouteStop> findByRouteIdAndStudentIdAndIsActiveTrue(Long routeId, Long studentId);
+
+    long countByRouteIdAndIsActiveTrue(Long routeId);
 
     void deleteByRouteId(Long routeId);
 }

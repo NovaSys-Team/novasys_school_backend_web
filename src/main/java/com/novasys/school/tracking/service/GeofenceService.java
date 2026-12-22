@@ -224,6 +224,15 @@ public class GeofenceService {
         log.info("Geofence {} deactivated", geofenceId);
     }
 
+    @Transactional
+    public void deactivateGeofenceByStopId(Long routeStopId) {
+        geofenceRepository.findByRouteStopId(routeStopId).ifPresent(geofence -> {
+            geofence.setActive(false);
+            geofenceRepository.save(geofence);
+            log.info("Geofence for stop {} deactivated", routeStopId);
+        });
+    }
+
     private GeofenceDTO toDTO(Geofence g) {
         return GeofenceDTO.builder()
                 .id(g.getId())
