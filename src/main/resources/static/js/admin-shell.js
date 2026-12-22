@@ -3,9 +3,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggle = document.querySelector('.sidebar-toggle');
 
     if (sidebar && toggle) {
-        toggle.addEventListener('click', () => {
-            const collapsed = sidebar.classList.toggle('is-collapsed');
-            toggle.setAttribute('aria-expanded', String(!collapsed));
+        // Only affects small screens; the sidebar is always visible on desktop.
+        const setOpen = (open) => {
+            sidebar.classList.toggle('is-open', open);
+            toggle.setAttribute('aria-expanded', String(open));
+        };
+
+        toggle.addEventListener('click', () => setOpen(!sidebar.classList.contains('is-open')));
+        document.addEventListener('click', (event) => {
+            if (!sidebar.contains(event.target) && !toggle.contains(event.target)) {
+                setOpen(false);
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && sidebar.classList.contains('is-open')) {
+                setOpen(false);
+                toggle.focus();
+            }
         });
     }
 
