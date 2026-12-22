@@ -78,6 +78,36 @@ class AuthControllerTests {
     }
 
     @Test
+    void thePhoneCanBeLeftOutOrBlank() throws Exception {
+        postRegister("""
+                {"fullName":"No Phone","email":"no.phone@example.com","password":"%s","role":"PARENT"}
+                """.formatted(PASSWORD))
+                .andExpect(status().isCreated());
+        register("Blank Phone", "blank.phone@example.com", PASSWORD, "   ", "PARENT")
+                .andExpect(status().isCreated());
+
+        assertThat(userRepository.findByEmailIgnoreCase("no.phone@example.com").orElseThrow().getPhone()).isNull();
+        assertThat(userRepository.findByEmailIgnoreCase("blank.phone@example.com").orElseThrow().getPhone()).isNull();
+    }
+
+    @Test
+    void aGivenPhoneIsKeptWhenValid() throws Exception {
+        register("Spaced Phone", "spaced.phone@example.com", PASSWORD, " +94 (77) 123-4567 ", "PARENT")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.phone", is("+94 (77) 123-4567")));
+    }
+
+    @Test
+    void aGivenPhoneMustStillBeValid() throws Exception {
+        for (String badPhone : new String[] {"abc", "12345", "+94 77 12x 4567", "1234567890123456"}) {
+            register("Bad Phone", "bad.phone@example.com", PASSWORD, badPhone, "PARENT")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message", is("phone: Phone must be a valid mobile number")));
+        }
+        assertThat(userRepository.existsByEmailIgnoreCase("bad.phone@example.com")).isFalse();
+    }
+
+    @Test
     void aDuplicateEmailIsRejectedWhateverItsCase() throws Exception {
         save(PARENT_EMAIL, Role.PARENT);
         long count = userRepository.count();
@@ -191,6 +221,10 @@ class AuthControllerTests {
         String body = """
                 {"fullName":"%s","email":"%s","password":"%s","phone":"%s","role":"%s"}
                 """.formatted(fullName, email, password, phone, role);
+        return postRegister(body);
+    }
+
+    private ResultActions postRegister(String body) throws Exception {
         return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
