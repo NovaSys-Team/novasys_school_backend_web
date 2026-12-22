@@ -12,6 +12,7 @@ import com.novasys.school.tracking.exception.TrackingException;
 import com.novasys.school.tracking.repository.GeofenceEventRepository;
 import com.novasys.school.tracking.repository.GeofenceRepository;
 import com.novasys.school.tracking.repository.RouteStopRepository;
+import com.novasys.school.tracking.repository.TripRouteModificationRepository;
 import com.novasys.school.tracking.util.HaversineUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @Slf4j
@@ -35,17 +37,20 @@ public class GeofenceService {
     private final GeofenceEventRepository geofenceEventRepository;
     private final RouteStopRepository routeStopRepository;
     private final TripRepository tripRepository;
+    private final TripRouteModificationRepository modificationRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     public GeofenceService(GeofenceRepository geofenceRepository,
                            GeofenceEventRepository geofenceEventRepository,
                            RouteStopRepository routeStopRepository,
                            TripRepository tripRepository,
+                           TripRouteModificationRepository modificationRepository,
                            SimpMessagingTemplate messagingTemplate) {
         this.geofenceRepository = geofenceRepository;
         this.geofenceEventRepository = geofenceEventRepository;
         this.routeStopRepository = routeStopRepository;
         this.tripRepository = tripRepository;
+        this.modificationRepository = modificationRepository;
         this.messagingTemplate = messagingTemplate;
     }
 
@@ -115,7 +120,10 @@ public class GeofenceService {
                         "Trip not found: " + tripId, HttpStatus.NOT_FOUND));
 
         Long routeId = trip.getRoute().getId();
-        List<Geofence> geofences = geofenceRepository.findActiveByRouteId(routeId);
+        Set<Long> absentStudentIds = modificationRepository.findExcludedStudentIds(tripId);
+        List<Geofence> geofences = geofenceRepository.findActiveByRouteId(routeId).stream()
+                .filter(g -> !absentStudentIds.contains(g.getRouteStop().getStudent().getId()))
+                .toList();
 
         List<GeofenceEventDTO> detectedEvents = new ArrayList<>();
         LocalDateTime now = LocalDateTime.now();
