@@ -1,0 +1,18 @@
+<header class="admin-header" th:fragment="header(pageTitle)">
+    <button class="sidebar-toggle" type="button" aria-label="Toggle navigation" aria-controls="admin-sidebar" aria-expanded="false">
+        <span></span><span></span><span></span>
+    </button>
+    <div class="header-title">
+        <p class="header-eyebrow" th:if="${pageEyebrow}" th:text="${pageEyebrow}">Monday, 19 October 2026 · 07:14</p>
+        <h1 th:text="${pageHeading ?: pageTitle}">Overview</h1>
+        <p class="header-subtitle" th:if="${pageSubtitle}" th:text="${pageSubtitle}">Page description</p>
+    </div>
+    <div class="header-actions" th:unless="${hideHeaderActions}">
+        <label class="header-search">
+            <span th:replace="~{fragments/admin-icons :: icon('search')}"></span>
+            <input type="search" placeholder="Search students, drivers, plates" aria-label="Search students, drivers, plates">
+        </label>
+        <button class="icon-button" type="button" aria-label="Notifications"><span th:replace="~{fragments/admin-icons :: icon('bell')}"></span></button>
+        <div class="profile-mark" role="img" aria-label="Signed in as Shehani">SK</div>
+    </div>
+</header>
