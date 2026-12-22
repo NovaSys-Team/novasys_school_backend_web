@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' · NovaSys'">Driver verification · NovaSys</title>
+    <link rel="stylesheet" th:href="@{/css/admin-shell.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-driver-verification.css}">
+</head>
+<body>
+<!--/* The page content sits inside the replaced element so that only the layout renders it. */-->
+<div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}">
+<main class="admin-content verification-columns" th:fragment="pageContent">
+    <ul class="application-list" aria-label="Driver applications">
+        <li th:each="applicant, row : ${verification.applications}">
+            <button class="application-card" type="button"
+                    th:attr="aria-controls=${'application-' + applicant.id}, aria-current=${row.first ? 'true' : 'false'}">
+                <span class="avatar" th:classappend="'avatar--' + ${applicant.avatarColor}" aria-hidden="true" th:text="${applicant.initials}">NS</span>
+                <span class="application-copy"><strong th:text="${applicant.name}">Name</strong><span th:text="${applicant.summary}">Summary</span></span>
+                <span class="application-pill" th:classappend="${applicant.ready} ? 'tone--teal' : 'tone--danger'" th:text="${applicant.ready} ? 'Ready' : 'Issues'">Ready</span>
+            </button>
+        </li>
+    </ul>
+
+    <!--/* Every application is rendered; admin-driver-verification.js shows the selected one. */-->
+    <div>
+        <section class="panel application-detail" th:each="applicant, row : ${verification.applications}"
+                 th:with="detailId=${'application-' + applicant.id}"
+                 th:id="${detailId}" th:hidden="${!row.first}" th:aria-labelledby="${detailId + '-name'}">
+            <div class="driver-heading">
+                <span class="avatar avatar--large" th:classappend="'avatar--' + ${applicant.avatarColor}" aria-hidden="true" th:text="${applicant.initials}">NS</span>
+                <div class="driver-copy">
+                    <h2 th:id="${detailId + '-name'}" th:text="${applicant.name}">Name</h2>
+                    <p th:text="${applicant.phone + ' · NIC ' + applicant.nic}">Phone · NIC</p>
+                </div>
+                <span class="review-status tone--warning" role="status">PENDING REVIEW</span>
+            </div>
+
+            <dl class="driver-facts">
+                <div><dt>Vehicle</dt><dd th:text="${applicant.vehicle}">Vehicle</dd></div>
+                <div><dt>Service area</dt><dd th:text="${applicant.serviceArea}">Area</dd></div>
+                <div><dt>Applied</dt><dd th:text="${applicant.applied}">17 Oct 2026</dd></div>
+            </dl>
+
+            <h3>Documents</h3>
+            <ul class="document-grid">
+                <li class="document-card" th:each="document : ${applicant.documents}" th:classappend="'document-card--' + ${document.tone}">
+                    <div class="document-scan" aria-hidden="true" th:text="${'[' + document.name + ' scan]'}">[Scan]</div>
+                    <strong th:text="${document.name}">Document</strong>
+                    <span th:classappend="'tone-text--' + ${document.tone}" th:text="${document.result}">Result</span>
+                </li>
+            </ul>
+
+            <label class="note-label" th:for="${detailId + '-note'}">Note to driver (shown if rejected or re-upload requested)</label>
+            <textarea class="note-input" rows="1" th:id="${detailId + '-note'}" th:text="${applicant.note}"></textarea>
+
+            <!--/* Buttons marked aria-disabled have no designed outcome yet. */-->
+            <div class="review-actions">
+                <button class="review-button review-button--reject" type="button" aria-disabled="true">Reject</button>
+                <button class="review-button" type="button" aria-disabled="true">Request re-upload</button>
+                <button class="review-button review-button--approve" type="button" th:disabled="${!applicant.ready}" th:aria-describedby="${detailId + '-hint'}">Approve driver</button>
+            </div>
+            <p class="review-hint" th:id="${detailId + '-hint'}" th:text="${applicant.ready} ? 'Approving lets this driver receive requests. Action is recorded in the audit log.' : 'Approve is disabled until every required document passes.'">Hint</p>
+        </section>
+    </div>
+</main>
+</div>
+
+<script th:src="@{/js/admin-shell.js}"></script>
+<script th:src="@{/js/admin-driver-verification.js}"></script>
+</body>
+</html>
