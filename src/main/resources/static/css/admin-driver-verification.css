@@ -1,12 +1,5 @@
 .verification-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.117fr); gap: 16px; align-items: start; }
 
-.avatar { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 12px; color: var(--brand-dark); font-size: 14px; font-weight: 700; }
-.avatar--large { width: 64px; height: 64px; flex-basis: 64px; border-radius: 18px; font-size: 22px; }
-.avatar--lilac { background: #e6e1f5; }
-.avatar--peach { background: #ffd2c4; }
-.avatar--mint { background: #cfe8e4; }
-.avatar--cream { background: var(--warning-soft); }
-
 .application-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .application-card { align-items: center; display: flex; gap: 12px; width: 100%; min-height: 72px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: #fafcfb; color: var(--text); text-align: left; }
 .application-card:hover { background: var(--surface); }
