@@ -1,5 +1,7 @@
 package com.novasys.school.auth.controller;
 
+import com.novasys.school.auth.dto.LoginRequest;
+import com.novasys.school.auth.dto.LoginResponse;
 import com.novasys.school.auth.dto.RegisterRequest;
 import com.novasys.school.auth.dto.RegisterResponse;
 import com.novasys.school.auth.service.AuthService;
@@ -27,5 +29,11 @@ public class AuthController {
         RegisterResponse account = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(account, "Registration successful"));
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
+        LoginResponse session = authService.login(request);
+        return ResponseEntity.ok(ApiResponse.ok(session, "Login successful"));
     }
 }

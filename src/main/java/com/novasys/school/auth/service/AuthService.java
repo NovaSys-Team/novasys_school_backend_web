@@ -1,5 +1,8 @@
 package com.novasys.school.auth.service;
 
+import com.novasys.school.auth.dto.IssuedToken;
+import com.novasys.school.auth.dto.LoginRequest;
+import com.novasys.school.auth.dto.LoginResponse;
 import com.novasys.school.auth.dto.RegisterRequest;
 import com.novasys.school.auth.dto.RegisterResponse;
 import com.novasys.school.auth.exception.AuthException;
@@ -14,19 +17,60 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Slf4j
 public class AuthService {
 
     static final String EMAIL_IN_USE = "Email already in use";
+    static final String INVALID_CREDENTIALS = "Invalid email or password";
+    static final String ADMIN_USE_WEB_SIGN_IN = "Admin accounts must sign in on the admin web page.";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    /**
+     * A hash of a random value, checked when the email is unknown. This makes an unknown email
+     * take as long as a wrong password, so response times do not reveal which emails exist.
+     */
+    private final String unknownUserHash;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+        this.unknownUserHash = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
+
+    /**
+     * Logs a PARENT or DRIVER in and returns a signed token. An unknown email and a wrong password
+     * get the same 401 answer. Admins are refused (403) only after a correct password, so this
+     * endpoint never tells a stranger that an email belongs to an admin.
+     */
+    @Transactional(readOnly = true)
+    public LoginResponse login(LoginRequest request) {
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        Optional<User> found = userRepository.findByEmailIgnoreCase(email);
+
+        if (found.isEmpty()) {
+            passwordEncoder.matches(request.getPassword(), unknownUserHash);
+            throw new AuthException(INVALID_CREDENTIALS, HttpStatus.UNAUTHORIZED);
+        }
+
+        User user = found.get();
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new AuthException(INVALID_CREDENTIALS, HttpStatus.UNAUTHORIZED);
+        }
+
+        if (user.getRole() == Role.ADMIN) {
+            throw new AuthException(ADMIN_USE_WEB_SIGN_IN, HttpStatus.FORBIDDEN);
+        }
+
+        IssuedToken issued = jwtService.createToken(user);
+        log.info("Issued login token for {} account with id {}.", user.getRole(), user.getId());
+        return LoginResponse.of(issued, user);
     }
 
     /**
