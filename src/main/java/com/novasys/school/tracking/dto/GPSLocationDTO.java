@@ -3,6 +3,7 @@ package com.novasys.school.tracking.dto;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -38,7 +39,7 @@ public class GPSLocationDTO {
     private Double longitude;
 
     /** Horizontal accuracy in metres. */
-    @DecimalMin(value = "0.0")
+    @Positive
     private Double accuracy;
 
     /** Ground speed in metres per second. */
