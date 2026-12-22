@@ -74,10 +74,10 @@
     }
 
     form.addEventListener("submit", function (event) {
-        event.preventDefault();
         setStatus("", null);
 
         if (!validate()) {
+            event.preventDefault();
             setStatus("Please fix the highlighted fields.", "error");
             var firstInvalid = form.querySelector(".field.is-invalid .field__input");
             if (firstInvalid) {
@@ -85,9 +85,6 @@
             }
             return;
         }
-
-        // No authentication yet: nothing is sent or stored, and any valid input is accepted.
-        window.location.assign(form.dataset.successUrl);
     });
 
     [emailInput, passwordInput].forEach(function (input) {
