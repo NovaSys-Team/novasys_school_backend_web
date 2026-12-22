@@ -15,4 +15,6 @@
         <button class="icon-button" type="button" aria-label="Notifications"><span th:replace="~{fragments/admin-icons :: icon('bell')}"></span></button>
         <div class="profile-mark" role="img" aria-label="Signed in as Shehani">SK</div>
     </div>
+    <!--/* No designed outcome yet, so the button is marked aria-disabled. */-->
+    <button class="header-button" type="button" aria-disabled="true" th:if="${headerButton}" th:text="${headerButton}">Export list</button>
 </header>

@@ -11,6 +11,25 @@
 <!--/* The page content sits inside the replaced element so that only the layout renders it. */-->
 <div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}">
 <main class="admin-content" th:fragment="pageContent">
+    <div class="students-toolbar">
+        <label class="students-search">
+            <span th:replace="~{fragments/admin-icons :: icon('search')}"></span>
+            <input type="search" id="student-search" placeholder="Search student, parent or plate" aria-label="Search student, parent or plate" autocomplete="off">
+        </label>
+        <label class="school-filter">
+            <span>School</span>
+            <select id="school-filter" autocomplete="off">
+                <option value="">All schools</option>
+                <option th:each="school : ${roster.schools}" th:value="${school}" th:text="${school}">School</option>
+            </select>
+        </label>
+        <div class="segmented" role="group" aria-label="Show students">
+            <button type="button" data-show="all" aria-pressed="true">All</button>
+            <button type="button" data-show="fees-due" aria-pressed="false">Fees due</button>
+            <button type="button" data-show="no-vehicle" aria-pressed="false">No vehicle</button>
+        </div>
+    </div>
+
     <section class="panel students-panel" aria-label="Student list">
         <div class="students-scroll">
             <table class="students-table">
@@ -18,7 +37,8 @@
                 <tr><th scope="col">Student</th><th scope="col">School</th><th scope="col">Assigned vehicle</th><th scope="col">Fee</th><th scope="col">Today</th></tr>
                 </thead>
                 <tbody>
-                <tr class="student-row" th:each="student : ${roster.students}">
+                <tr class="student-row" th:each="student : ${roster.students}"
+                    th:attr="data-search=${student.searchText}, data-school=${student.school}, data-fees-due=${student.feesDue}, data-assigned=${student.assigned}">
                     <td>
                         <div class="student-cell">
                             <span class="avatar avatar--small" th:classappend="'avatar--' + ${student.avatarColor}" aria-hidden="true" th:text="${student.initial}">S</span>
@@ -39,10 +59,12 @@
                 </tbody>
             </table>
         </div>
+        <p class="students-empty" role="status"></p>
     </section>
 </main>
 </div>
 
 <script th:src="@{/js/admin-shell.js}"></script>
+<script th:src="@{/js/admin-students.js}"></script>
 </body>
 </html>
