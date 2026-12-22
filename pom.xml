@@ -68,6 +68,12 @@
 			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 
+		<!-- Email: send verification codes to parents and drivers -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+
 		<!-- JWT (JJWT): create and verify login tokens for the mobile app -->
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
