@@ -14,6 +14,7 @@ public class AdminStudentsController {
         model.addAttribute("pageTitle", "Students");
         model.addAttribute("pageSubtitle", students.summary());
         model.addAttribute("hideHeaderActions", true);
+        model.addAttribute("headerButton", "Export list");
         model.addAttribute("roster", students);
         return "admin/students";
     }

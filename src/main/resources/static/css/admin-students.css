@@ -1,3 +1,14 @@
+.students-toolbar { align-items: center; display: flex; gap: 10px; margin-bottom: 18px; }
+.students-search { align-items: center; display: flex; flex: 1; gap: 10px; min-width: 0; height: 46px; padding: 0 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--muted); }
+.students-search:focus-within { border-color: var(--brand-primary); outline: 1px solid var(--brand-primary); }
+.students-search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 14px; }
+.students-search input::placeholder { color: var(--muted); opacity: 1; }
+.school-filter { align-items: center; display: flex; gap: 8px; font-size: 13px; font-weight: 600; }
+.school-filter select { width: 162px; height: 44px; padding: 0 32px 0 10px; border: 1px solid var(--border); border-radius: 12px; appearance: none; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a5d5b' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8 8 8 8-8'/%3E%3C/svg%3E") right 10px center / 14px no-repeat; color: var(--text); font: inherit; font-size: 14px; font-weight: 700; }
+.segmented { display: flex; flex: none; height: 46px; padding: 4px; border-radius: 12px; background: var(--divider); }
+.segmented button { padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.segmented button[aria-pressed="true"] { background: var(--surface); color: var(--text); }
+
 .students-panel { padding: 8px 16px 15px; }
 .students-scroll { overflow-x: auto; }
 .students-table { width: 100%; min-width: 650px; border-collapse: collapse; }
@@ -13,3 +24,15 @@
 .cell-note { display: block; color: var(--muted); font-size: 12px; line-height: 14px; }
 .fee-pill { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 16px; }
 .students-table td > .today-status { font-size: 13px; white-space: nowrap; }
+.students-empty { margin: 0; color: var(--muted); text-align: center; }
+.students-empty:not(:empty) { padding: 24px 8px; border-top: 1px solid var(--divider); }
+
+@media (max-width: 1000px) {
+    .students-toolbar { flex-wrap: wrap; }
+    .students-search { flex-basis: 100%; }
+}
+
+@media (max-width: 720px) {
+    .school-filter, .school-filter select, .segmented { flex: 1 1 auto; }
+    .segmented button { flex: 1; }
+}

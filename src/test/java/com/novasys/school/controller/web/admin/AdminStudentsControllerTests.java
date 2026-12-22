@@ -37,6 +37,29 @@ class AdminStudentsControllerTests {
         assertThat(row("Nethmi Fernando")).contains("No vehicle", "Request pending · Kumari W.", "Not riding");
     }
 
+    @Test
+    void schoolFilterListsEachSchoolOnce() throws Exception {
+        assertThat(render())
+                .containsOnlyOnce("<option value=\"\">All schools</option>")
+                .containsOnlyOnce("<option value=\"Visakha\">")
+                .containsOnlyOnce("<option value=\"Royal\">")
+                .containsOnlyOnce("Export list");
+    }
+
+    @Test
+    void rowsCarryTheValuesTheFiltersUse() throws Exception {
+        assertThat(rowTag("Thisal Gunawardena")).contains("Chathura Gunawardena WP PH-4521",
+                "data-school=\"Royal\"", "data-fees-due=\"true\"", "data-assigned=\"true\"");
+        assertThat(rowTag("Sanuli Perera")).contains("data-fees-due=\"false\"");
+        assertThat(rowTag("Nethmi Fernando")).contains("data-fees-due=\"false\"", "data-assigned=\"false\"");
+    }
+
+    private String rowTag(String name) throws Exception {
+        String html = render();
+        String tag = html.substring(html.indexOf("data-search=\"" + name));
+        return tag.substring(0, tag.indexOf(">"));
+    }
+
     private String row(String name) throws Exception {
         String html = render();
         String row = html.substring(html.indexOf(">" + name + "<"));
