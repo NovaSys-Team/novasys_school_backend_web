@@ -30,6 +30,7 @@
         </div>
     </div>
 
+    <div class="students-columns">
     <section class="panel students-panel" aria-label="Student list">
         <div class="students-scroll">
             <table class="students-table">
@@ -37,13 +38,14 @@
                 <tr><th scope="col">Student</th><th scope="col">School</th><th scope="col">Assigned vehicle</th><th scope="col">Fee</th><th scope="col">Today</th></tr>
                 </thead>
                 <tbody>
-                <tr class="student-row" th:each="student : ${roster.students}"
+                <tr class="student-row" th:each="student, row : ${roster.students}"
                     th:attr="data-search=${student.searchText}, data-school=${student.school}, data-fees-due=${student.feesDue}, data-assigned=${student.assigned}">
                     <td>
                         <div class="student-cell">
                             <span class="avatar avatar--small" th:classappend="'avatar--' + ${student.avatarColor}" aria-hidden="true" th:text="${student.initial}">S</span>
                             <div>
-                                <strong class="student-name" th:text="${student.name}">Name</strong>
+                                <button class="student-name" type="button" th:text="${student.name}"
+                                        th:attr="aria-controls=${'student-' + student.id}, aria-current=${row.first ? 'true' : 'false'}">Name</button>
                                 <span class="cell-note" th:text="${student.grade}">Grade</span>
                             </div>
                         </div>
@@ -61,6 +63,48 @@
         </div>
         <p class="students-empty" role="status"></p>
     </section>
+
+    <!--/* Every student is rendered; admin-students.js shows the selected one. */-->
+    <div>
+        <section class="panel student-detail" th:each="student, row : ${roster.students}"
+                 th:with="detailId=${'student-' + student.id}"
+                 th:id="${detailId}" th:hidden="${!row.first}" th:aria-labelledby="${detailId + '-name'}">
+            <div class="student-heading">
+                <span class="avatar avatar--large" th:classappend="'avatar--' + ${student.avatarColor}" aria-hidden="true" th:text="${student.initial}">S</span>
+                <div>
+                    <h2 th:id="${detailId + '-name'}" th:text="${student.name}">Name</h2>
+                    <p th:text="${student.grade + ' · ' + student.school}">Grade · School</p>
+                </div>
+            </div>
+
+            <div class="vehicle-card">
+                <span class="vehicle-icon"><span th:replace="~{fragments/admin-icons :: icon('bus')}"></span></span>
+                <div>
+                    <span class="vehicle-label">ASSIGNED VEHICLE</span>
+                    <strong th:text="${student.assigned} ? ${student.plate + ' · ' + student.profile.vehicleModel} : 'No vehicle'">Plate · Model</strong>
+                    <span th:text="${student.assigned} ? ${student.vehicleNote + ' · both trips'} : ${student.vehicleNote}">Driver · both trips</span>
+                </div>
+            </div>
+
+            <dl class="student-facts">
+                <div><dt>Parent</dt><dd th:text="${student.parent}">Parent</dd></div>
+                <div><dt>Phone</dt><dd th:text="${student.profile.phone}">Phone</dd></div>
+                <div><dt>Pickup point</dt><dd th:text="${student.profile.pickupPoint}">Address</dd></div>
+                <div><dt>Attendance (Oct)</dt><dd th:text="${student.profile.attendance}">11 / 12 days</dd></div>
+                <div><dt>Health note</dt><dd th:classappend="${student.profile.healthNote} ? 'tone-text--danger'" th:text="${student.profile.healthNote ?: 'None'}">None</dd></div>
+                <div><dt>Pickup people</dt><dd th:text="${student.profile.pickupPeople}">2</dd></div>
+            </dl>
+
+            <!--/* Buttons marked aria-disabled have no designed outcome yet. */-->
+            <div class="student-actions">
+                <button class="student-action student-action--primary" type="button" aria-disabled="true" th:text="${student.assigned} ? 'Change vehicle' : 'Assign vehicle'">Change vehicle</button>
+                <button class="student-action" type="button" aria-disabled="true">Message parent</button>
+                <button class="student-action" type="button" aria-disabled="true" th:if="${student.assigned}">Track</button>
+            </div>
+            <p class="student-hint" th:if="${student.assigned}">Changing a vehicle is an exception. Both drivers and the parent are notified, with the date it starts.</p>
+        </section>
+    </div>
+    </div>
 </main>
 </div>
 

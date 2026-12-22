@@ -54,6 +54,33 @@ class AdminStudentsControllerTests {
         assertThat(rowTag("Nethmi Fernando")).contains("data-fees-due=\"false\"", "data-assigned=\"false\"");
     }
 
+    @Test
+    void onlyTheFirstStudentIsShownInitially() throws Exception {
+        assertThat(render())
+                .containsPattern("id=\"student-sanuli-perera\"(?![^>]*hidden)[^>]*>")
+                .containsPattern("id=\"student-kavin-perera\"[^>]*hidden")
+                .containsOnlyOnce("aria-current=\"true\"");
+    }
+
+    @Test
+    void detailShowsTheVehicleAndHealthNote() throws Exception {
+        assertThat(detail("sanuli-perera")).contains("WP PH-4521 · Toyota HiAce", "Ruwan J. · both trips",
+                "Nadeesha Perera", "Peanut allergy", "Change vehicle", "Track");
+        assertThat(detail("kavin-perera")).contains("None").doesNotContain("tone-text--danger");
+    }
+
+    @Test
+    void aStudentWithoutAVehicleCanBeAssignedOneButNotTracked() throws Exception {
+        assertThat(detail("nethmi-fernando")).contains("No vehicle", "Assign vehicle")
+                .doesNotContain("Track", "both trips", "null");
+    }
+
+    private String detail(String id) throws Exception {
+        String html = render();
+        String detail = html.substring(html.indexOf("id=\"student-" + id + "\""));
+        return detail.substring(0, detail.indexOf("</section>"));
+    }
+
     private String rowTag(String name) throws Exception {
         String html = render();
         String tag = html.substring(html.indexOf("data-search=\"" + name));
