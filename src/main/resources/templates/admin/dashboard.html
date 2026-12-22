@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' · NovaSys'">Overview · NovaSys</title>
+    <link rel="stylesheet" th:href="@{/css/admin-shell.css}">
+</head>
+<body>
+<div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}"></div>
+
+<main class="admin-content" th:fragment="pageContent">
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">NOVASYS / CONTROL CENTER</p>
+            <h1>Operations overview</h1>
+            <p class="page-description">Your school transport network, at a glance.</p>
+        </div>
+        <button class="date-control" type="button">19 Oct 2026 <span>· Morning</span></button>
+    </div>
+
+    <section class="overview-placeholder" aria-labelledby="placeholder-title">
+        <p class="eyebrow">PHASE 1</p>
+        <h2 id="placeholder-title">Shared Admin layout is ready</h2>
+        <p>The dashboard cards and live data modules will be added in the next phase. This page currently verifies the reusable navigation shell and responsive behavior.</p>
+    </section>
+</main>
+
+<script th:src="@{/js/admin-shell.js}"></script>
+</body>
+</html>

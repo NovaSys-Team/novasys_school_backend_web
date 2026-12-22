@@ -1,0 +1,8 @@
+<div class="admin-shell" th:fragment="layout(activePage, pageTitle, content)">
+    <div th:replace="~{fragments/admin-sidebar :: sidebar(${activePage})}"></div>
+    <div class="admin-main">
+        <div th:replace="~{fragments/admin-header :: header(${pageTitle})}"></div>
+        <main class="admin-content" th:replace="${content}"></main>
+        <div th:replace="~{fragments/admin-footer :: footer}"></div>
+    </div>
+</div>
