@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +28,9 @@ public class AuthService {
     static final String EMAIL_IN_USE = "Email already in use";
     static final String INVALID_CREDENTIALS = "Invalid email or password";
     static final String ADMIN_USE_WEB_SIGN_IN = "Admin accounts must sign in on the admin web page.";
+    static final int MAX_PASSWORD_BYTES = 72;
+    static final String PASSWORD_TOO_LONG =
+            "Password is too long: it must be at most 72 bytes (letters such as é count as 2 or more bytes).";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -80,6 +84,11 @@ public class AuthService {
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
         Role role = parseSelfServiceRole(request.getRole());
+        // BCrypt accepts at most 72 bytes. Letters such as é take 2 or more bytes each,
+        // so the 72-character limit on RegisterRequest alone is not enough.
+        if (request.getPassword().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new AuthException(PASSWORD_TOO_LONG, HttpStatus.BAD_REQUEST);
+        }
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
 
         if (userRepository.existsByEmailIgnoreCase(email)) {
