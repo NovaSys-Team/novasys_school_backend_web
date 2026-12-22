@@ -169,7 +169,8 @@ public class TrackingService {
                 .orElseThrow(() -> new TrackingException(
                         "Trip not found: " + tripId, HttpStatus.NOT_FOUND));
 
-        Optional<GPSLocation> latest = gpsLocationRepository.findLatestByTripId(tripId);
+        Optional<GPSLocation> latest =
+                gpsLocationRepository.findFirstByTripIdAndIsValidTrueOrderByTimestampDesc(tripId);
         if (latest.isEmpty()) {
             throw new TrackingException(
                     "No location data for trip " + tripId, HttpStatus.NOT_FOUND);
@@ -210,7 +211,8 @@ public class TrackingService {
         boolean isTracking = trip.getTripStatus() == TripStatus.ACTIVE;
         long totalPoints = gpsLocationRepository.countByTripIdAndIsValidTrue(tripId);
 
-        Optional<GPSLocation> latest = gpsLocationRepository.findLatestByTripId(tripId);
+        Optional<GPSLocation> latest =
+                gpsLocationRepository.findFirstByTripIdAndIsValidTrueOrderByTimestampDesc(tripId);
         LocalDateTime lastUpdate = latest.map(GPSLocation::getTimestamp).orElse(null);
 
         boolean isLive = false;
