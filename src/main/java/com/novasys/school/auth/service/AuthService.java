@@ -99,7 +99,7 @@ public class AuthService {
                 .email(email)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName().trim())
-                .phone(request.getPhone().trim())
+                .phone(request.getPhone() == null || request.getPhone().isBlank() ? null : request.getPhone().strip())
                 .role(role)
                 .build();
 
