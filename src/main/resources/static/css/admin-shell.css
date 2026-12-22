@@ -53,6 +53,15 @@ h1, h2, p { margin-top: 0; }
 .tone-text--coral { color: var(--coral-text); }
 .tone-text--danger { color: var(--danger); }
 
+/* Initials avatars for drivers and students */
+.avatar { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border-radius: 12px; color: var(--brand-dark); font-size: 14px; font-weight: 700; }
+.avatar--small { width: 36px; height: 36px; flex-basis: 36px; }
+.avatar--large { width: 64px; height: 64px; flex-basis: 64px; border-radius: 18px; font-size: 22px; }
+.avatar--lilac { background: #e6e1f5; }
+.avatar--peach { background: #ffd2c4; }
+.avatar--mint { background: #cfe8e4; }
+.avatar--cream { background: var(--warning-soft); }
+
 .admin-shell { display: flex; min-height: 100vh; }
 .admin-sidebar {
     position: sticky;

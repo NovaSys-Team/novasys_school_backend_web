@@ -1,0 +1,52 @@
+package com.novasys.school.controller.web.admin;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+@WebMvcTest(AdminStudentsController.class)
+class AdminStudentsControllerTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void pageIsRenderedOnceInsideTheLayoutWithItsSidebarLinkActive() throws Exception {
+        assertThat(render())
+                .containsOnlyOnce("<main")
+                .containsOnlyOnce("class=\"admin-sidebar\"")
+                .containsOnlyOnce("636 students · 618 with a vehicle · 18 waiting")
+                .containsPattern("<a class=\"nav-item\\s+is-active\" data-page=\"students-vehicles\" href=\"/admin/students\">");
+    }
+
+    @Test
+    void everyStudentIsListedWithTheirVehicle() throws Exception {
+        assertThat(render().split("class=\"student-row\"")).hasSize(7);
+        assertThat(row("Sanuli Perera")).contains("Grade 5", "Visakha", "WP PH-4521", "Ruwan J.", "Paid", "At school");
+        assertThat(row("Hiruni Bandara")).contains("WP CAB-1190", "Dilshan F.", "Due", "On the bus");
+    }
+
+    @Test
+    void aStudentWithoutAVehicleShowsThePendingRequest() throws Exception {
+        assertThat(row("Nethmi Fernando")).contains("No vehicle", "Request pending · Kumari W.", "Not riding");
+    }
+
+    private String row(String name) throws Exception {
+        String html = render();
+        String row = html.substring(html.indexOf(">" + name + "<"));
+        return row.substring(0, row.indexOf("</tr>"));
+    }
+
+    private String render() throws Exception {
+        return mockMvc.perform(get("/admin/students"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/students"))
+                .andReturn().getResponse().getContentAsString();
+    }
+}
