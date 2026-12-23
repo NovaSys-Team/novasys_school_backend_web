@@ -35,6 +35,11 @@ public class EmailVerificationService {
     static final String TOO_MANY_ATTEMPTS = "Too many wrong attempts. Please request a new code.";
     static final String WRONG_CODE = "Wrong code. You have %d %s left.";
 
+    /** How long after entering the right code the account can be created. */
+    static final Duration VERIFIED_EMAIL_VALID_FOR = Duration.ofMinutes(30);
+    static final String EMAIL_NOT_VERIFIED = "Please verify your email address first: request a code, "
+            + "enter it, and then create your account within 30 minutes.";
+
     private final EmailVerificationCodeRepository codeRepository;
     private final PasswordEncoder passwordEncoder;
     private final VerificationCodeMailer mailer;
@@ -103,6 +108,25 @@ public class EmailVerificationService {
                     : WRONG_CODE.formatted(left, left == 1 ? "attempt" : "attempts"), HttpStatus.BAD_REQUEST);
         }
         saved.setUsed(true);
+        // Proof for POST /api/auth/register that this person owns the email.
+        saved.setVerifiedAt(Instant.now());
+    }
+
+    /**
+     * Used by registration: finds a verification of this email from the last 30 minutes that no
+     * registration has used yet, and uses it up, so it cannot create a second account. Throws a
+     * 403 if there is none. If the registration fails afterwards, its transaction is rolled back
+     * and the verification can still be used.
+     */
+    @Transactional
+    public void consumeVerification(String rawEmail) {
+        String email = normalize(rawEmail);
+        Instant now = Instant.now();
+        EmailVerificationCode verification = codeRepository
+                .findFirstByEmailAndVerifiedAtAfterAndConsumedAtIsNullOrderByVerifiedAtDesc(
+                        email, now.minus(VERIFIED_EMAIL_VALID_FOR))
+                .orElseThrow(() -> new AuthException(EMAIL_NOT_VERIFIED, HttpStatus.FORBIDDEN));
+        verification.setConsumedAt(now);
     }
 
     private static String normalize(String email) {

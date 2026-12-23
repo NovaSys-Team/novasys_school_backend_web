@@ -23,6 +23,14 @@ public interface EmailVerificationCodeRepository extends JpaRepository<EmailVeri
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<EmailVerificationCode> findFirstByEmailOrderByCreatedAtDescIdDesc(String email);
 
+    /**
+     * The newest verification of this email made after the given time and not yet used by a
+     * registration, locked until the transaction ends so two registrations cannot both use it.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<EmailVerificationCode> findFirstByEmailAndVerifiedAtAfterAndConsumedAtIsNullOrderByVerifiedAtDesc(
+            String email, Instant since);
+
     /** Kills every still-open code for this email (called when a new code is sent). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update EmailVerificationCode c set c.used = true where c.email = :email and c.used = false")

@@ -4,6 +4,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GooglePublicKeysManager;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.client.json.webtoken.JsonWebSignature;
+import com.novasys.school.auth.repository.EmailVerificationCodeRepository;
 import com.novasys.school.entity.User;
 import com.novasys.school.entity.enums.Role;
 import com.novasys.school.repository.UserRepository;
@@ -77,6 +78,9 @@ class GoogleSignInTests {
     private PasswordEncoder passwordEncoder;
 
     @Autowired
+    private EmailVerificationCodeRepository codeRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     private MockMvc mockMvc;
@@ -115,6 +119,19 @@ class GoogleSignInTests {
         mockMvc.perform(get("/api/parent/me").header("Authorization", "Bearer " + jwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.email", is(GOOGLE_EMAIL)));
+    }
+
+    @Test
+    void googleSignUpNeedsNoEmailCode() throws Exception {
+        // Google has already verified the email: no send-code / verify-code was ever done.
+        assertThat(codeRepository.findAll()).noneMatch(code -> code.getEmail().equals(GOOGLE_EMAIL));
+
+        google(token(p -> { }), "PARENT")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.email", is(GOOGLE_EMAIL)));
+
+        assertThat(userRepository.findByEmailIgnoreCase(GOOGLE_EMAIL))
+                .hasValueSatisfying(user -> assertThat(user.isEmailVerified()).isTrue());
     }
 
     @Test
