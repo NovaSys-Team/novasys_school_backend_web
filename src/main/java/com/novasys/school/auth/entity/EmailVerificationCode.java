@@ -52,4 +52,15 @@ public class EmailVerificationCode {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    /**
+     * When this code was entered correctly (POST /api/auth/verify-code). Null until then.
+     * Registration needs one from the last 30 minutes.
+     */
+    @Column(name = "verified_at")
+    private Instant verifiedAt;
+
+    /** When a registration used this verification. Each verification allows one registration only. */
+    @Column(name = "consumed_at")
+    private Instant consumedAt;
 }

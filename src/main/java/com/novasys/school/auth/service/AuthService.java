@@ -45,6 +45,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final GoogleIdTokenChecker googleIdTokenChecker;
+    private final EmailVerificationService emailVerificationService;
     private final SecureRandom random = new SecureRandom();
     /**
      * A hash of a random value, checked when the email is unknown. This makes an unknown email
@@ -53,11 +54,13 @@ public class AuthService {
     private final String unknownUserHash;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
-                       GoogleIdTokenChecker googleIdTokenChecker) {
+                       GoogleIdTokenChecker googleIdTokenChecker,
+                       EmailVerificationService emailVerificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.googleIdTokenChecker = googleIdTokenChecker;
+        this.emailVerificationService = emailVerificationService;
         this.unknownUserHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -93,6 +96,8 @@ public class AuthService {
     /**
      * Creates a PARENT or DRIVER account. The email is stored in lowercase,
      * like AdminAccountInitializer does, and the password is stored only as a BCrypt hash.
+     * The email must have been verified with a code (POST /api/auth/verify-code) in the last
+     * 30 minutes; that verification is used up, and the account is marked email_verified.
      */
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
@@ -104,6 +109,11 @@ public class AuthService {
         }
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
 
+        // The email must have been verified with a code in the last 30 minutes, and that
+        // verification is used up here. Checked before "Email already in use", so someone
+        // without a code cannot use this endpoint to find out which emails have accounts.
+        emailVerificationService.consumeVerification(email);
+
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new AuthException(EMAIL_IN_USE, HttpStatus.CONFLICT);
         }
@@ -114,6 +124,7 @@ public class AuthService {
                 .fullName(request.getFullName().trim())
                 .phone(request.getPhone() == null || request.getPhone().isBlank() ? null : request.getPhone().strip())
                 .role(role)
+                .emailVerified(true)
                 .build();
 
         User saved;
