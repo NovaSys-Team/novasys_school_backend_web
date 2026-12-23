@@ -1,5 +1,7 @@
 package com.novasys.school.auth.controller;
 
+import com.novasys.school.auth.entity.EmailVerificationCode;
+import com.novasys.school.auth.repository.EmailVerificationCodeRepository;
 import com.novasys.school.entity.User;
 import com.novasys.school.entity.enums.Role;
 import com.novasys.school.repository.UserRepository;
@@ -14,6 +16,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -41,6 +45,9 @@ class AuthControllerTests {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private EmailVerificationCodeRepository codeRepository;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -52,6 +59,7 @@ class AuthControllerTests {
 
     @Test
     void registeringCreatesAParentWithALowercaseEmailAndNoPasswordInTheReply() throws Exception {
+        verifiedEmail(PARENT_EMAIL);
         register("Test Parent", "Test.Parent@Example.COM", PASSWORD, "+94770000001", "PARENT")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success", is(true)))
@@ -65,10 +73,12 @@ class AuthControllerTests {
         assertThat(saved.getRole()).isEqualTo(Role.PARENT);
         assertThat(saved.getPassword()).isNotEqualTo(PASSWORD);
         assertThat(passwordEncoder.matches(PASSWORD, saved.getPassword())).isTrue();
+        assertThat(saved.isEmailVerified()).isTrue();
     }
 
     @Test
     void spacesAroundTheEmailAreRemovedBeforeRegistering() throws Exception {
+        verifiedEmail(PARENT_EMAIL);
         register("Test Parent", "  Test.Parent@Example.COM  ", PASSWORD, "+94770000001", "PARENT")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.email", is(PARENT_EMAIL)));
@@ -79,6 +89,8 @@ class AuthControllerTests {
 
     @Test
     void thePhoneCanBeLeftOutOrBlank() throws Exception {
+        verifiedEmail("no.phone@example.com");
+        verifiedEmail("blank.phone@example.com");
         postRegister("""
                 {"fullName":"No Phone","email":"no.phone@example.com","password":"%s","role":"PARENT"}
                 """.formatted(PASSWORD))
@@ -92,6 +104,7 @@ class AuthControllerTests {
 
     @Test
     void aGivenPhoneIsKeptWhenValid() throws Exception {
+        verifiedEmail("spaced.phone@example.com");
         register("Spaced Phone", "spaced.phone@example.com", PASSWORD, " +94 (77) 123-4567 ", "PARENT")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.phone", is("+94 (77) 123-4567")));
@@ -110,6 +123,7 @@ class AuthControllerTests {
     @Test
     void aDuplicateEmailIsRejectedWhateverItsCase() throws Exception {
         save(PARENT_EMAIL, Role.PARENT);
+        verifiedEmail(PARENT_EMAIL);
         long count = userRepository.count();
 
         register("Someone Else", "TEST.PARENT@example.com", PASSWORD, "+94770000002", "PARENT")
@@ -214,6 +228,20 @@ class AuthControllerTests {
         login(ADMIN_EMAIL, "not-the-password")
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message", is(INVALID_LOGIN)));
+    }
+
+    /** Records a verification of this email, as a correct POST /api/auth/verify-code does. */
+    private void verifiedEmail(String email) {
+        Instant now = Instant.now();
+        codeRepository.saveAndFlush(EmailVerificationCode.builder()
+                .email(email)
+                .codeHash("not-used-in-this-test")
+                .expiresAt(now.plusSeconds(600))
+                .attempts(0)
+                .used(true)
+                .createdAt(now)
+                .verifiedAt(now)
+                .build());
     }
 
     private ResultActions register(String fullName, String email, String password, String phone, String role)
