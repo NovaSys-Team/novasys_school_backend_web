@@ -1,11 +1,15 @@
 package com.novasys.school.auth.service;
 
+import com.novasys.school.auth.dto.GoogleRoleRequiredResponse;
+import com.novasys.school.auth.dto.GoogleSignInRequest;
+import com.novasys.school.auth.dto.GoogleSignInResult;
 import com.novasys.school.auth.dto.IssuedToken;
 import com.novasys.school.auth.dto.LoginRequest;
 import com.novasys.school.auth.dto.LoginResponse;
 import com.novasys.school.auth.dto.RegisterRequest;
 import com.novasys.school.auth.dto.RegisterResponse;
 import com.novasys.school.auth.exception.AuthException;
+import com.novasys.school.auth.service.GoogleIdTokenChecker.GoogleIdentity;
 import com.novasys.school.entity.User;
 import com.novasys.school.entity.enums.Role;
 import com.novasys.school.repository.UserRepository;
@@ -17,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,22 +35,29 @@ public class AuthService {
     static final String INVALID_CREDENTIALS = "Invalid email or password";
     static final String ADMIN_USE_WEB_SIGN_IN = "Admin accounts must sign in on the admin web page.";
     static final int MAX_PASSWORD_BYTES = 72;
+    /** Sizes of the users.email and users.full_name columns. */
+    static final int MAX_EMAIL_LENGTH = 160;
+    static final int MAX_NAME_LENGTH = 160;
     static final String PASSWORD_TOO_LONG =
             "Password is too long: it must be at most 72 bytes (letters such as é count as 2 or more bytes).";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final GoogleIdTokenChecker googleIdTokenChecker;
+    private final SecureRandom random = new SecureRandom();
     /**
      * A hash of a random value, checked when the email is unknown. This makes an unknown email
      * take as long as a wrong password, so response times do not reveal which emails exist.
      */
     private final String unknownUserHash;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       GoogleIdTokenChecker googleIdTokenChecker) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.googleIdTokenChecker = googleIdTokenChecker;
         this.unknownUserHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -114,6 +127,82 @@ public class AuthService {
 
         log.info("Registered new {} account with id {}.", saved.getRole(), saved.getId());
         return RegisterResponse.from(saved);
+    }
+
+    /**
+     * Sign in with Google. The ID token is checked first (signature, expiry, issuer, audience and
+     * verified email), so nothing below runs for a fake or foreign token.
+     * <ul>
+     *   <li>Existing ADMIN: 403. Existing PARENT or DRIVER: signed in (any role sent is ignored).</li>
+     *   <li>No account and no role: nothing is created; the app is told to ask for the role.</li>
+     *   <li>No account and PARENT or DRIVER: the account is created from the Google name and
+     *       email, marked as verified, and signed in. ADMIN: 403, as in register.</li>
+     * </ul>
+     */
+    @Transactional
+    public GoogleSignInResult googleSignIn(GoogleSignInRequest request) {
+        GoogleIdentity google = googleIdTokenChecker.check(request.getIdToken());
+        Optional<User> found = userRepository.findByEmailIgnoreCase(google.email());
+
+        if (found.isPresent()) {
+            User user = found.get();
+            if (user.getRole() == Role.ADMIN) {
+                throw new AuthException(ADMIN_USE_WEB_SIGN_IN, HttpStatus.FORBIDDEN);
+            }
+            // Google has just proved this person owns the email.
+            user.setEmailVerified(true);
+            IssuedToken issued = jwtService.createToken(user);
+            log.info("Google sign-in for {} account with id {}.", user.getRole(), user.getId());
+            return new GoogleSignInResult.SignedIn(LoginResponse.of(issued, user));
+        }
+
+        String fullName = nameForNewAccount(google);
+        if (request.getRole() == null || request.getRole().isBlank()) {
+            return new GoogleSignInResult.RoleRequired(GoogleRoleRequiredResponse.of(google.email(), fullName));
+        }
+        Role role = parseSelfServiceRole(request.getRole());
+        if (google.email().length() > MAX_EMAIL_LENGTH) {
+            throw new AuthException("Email must be at most 160 characters", HttpStatus.BAD_REQUEST);
+        }
+
+        User user = User.builder()
+                .email(google.email())
+                .password(unusablePasswordHash())
+                .fullName(fullName)
+                .role(role)
+                .emailVerified(true)
+                .build();
+        User saved;
+        try {
+            saved = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException ex) {
+            // The same Google account signed up twice at the same moment.
+            throw new AuthException(EMAIL_IN_USE, HttpStatus.CONFLICT);
+        }
+
+        IssuedToken issued = jwtService.createToken(saved);
+        log.info("Registered new {} account with id {} using Google sign-in.", saved.getRole(), saved.getId());
+        return new GoogleSignInResult.Registered(LoginResponse.of(issued, saved));
+    }
+
+    /**
+     * Google accounts have no NovaSys password, but the password column cannot be empty.
+     * This stores the BCrypt hash of 32 random bytes from SecureRandom and throws the random
+     * value away at once: nobody (not even the server) knows a password that matches it, so
+     * POST /api/auth/login always answers "Invalid email or password" for this account.
+     */
+    private String unusablePasswordHash() {
+        byte[] secret = new byte[32];
+        random.nextBytes(secret);
+        return passwordEncoder.encode(Base64.getEncoder().encodeToString(secret));
+    }
+
+    /** Google's name (cut to the column size), or the part of the email before the @. */
+    private static String nameForNewAccount(GoogleIdentity google) {
+        String name = google.fullName().isBlank()
+                ? google.email().substring(0, Math.max(google.email().indexOf('@'), 1))
+                : google.fullName();
+        return name.length() > MAX_NAME_LENGTH ? name.substring(0, MAX_NAME_LENGTH).strip() : name;
     }
 
     /** Only PARENT and DRIVER may sign up themselves. ADMIN accounts are never created here. */
