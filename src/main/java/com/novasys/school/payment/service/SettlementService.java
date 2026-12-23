@@ -2,6 +2,7 @@ package com.novasys.school.payment.service;
 
 import com.novasys.school.entity.Driver;
 import com.novasys.school.payment.dto.DriverMonthSummaryResponse;
+import com.novasys.school.payment.entity.DriverBankAccount;
 import com.novasys.school.payment.entity.DriverSettlement;
 import com.novasys.school.payment.entity.DriverSettlementLine;
 import com.novasys.school.payment.entity.PaymentInvoice;
@@ -10,6 +11,7 @@ import com.novasys.school.payment.entity.PaymentReminder;
 import com.novasys.school.payment.entity.enums.InvoiceStatus;
 import com.novasys.school.payment.entity.enums.SettlementStatus;
 import com.novasys.school.payment.exception.PaymentException;
+import com.novasys.school.payment.repository.DriverBankAccountRepository;
 import com.novasys.school.payment.repository.DriverSettlementLineRepository;
 import com.novasys.school.payment.repository.DriverSettlementRepository;
 import com.novasys.school.payment.repository.PaymentDriverRepository;
@@ -40,6 +42,7 @@ public class SettlementService {
 
     private final DriverSettlementRepository driverSettlementRepository;
     private final DriverSettlementLineRepository driverSettlementLineRepository;
+    private final DriverBankAccountRepository driverBankAccountRepository;
     private final PaymentInvoiceLineRepository paymentInvoiceLineRepository;
     private final PaymentReminderRepository paymentReminderRepository;
     private final PaymentDriverRepository paymentDriverRepository;
@@ -47,12 +50,14 @@ public class SettlementService {
 
     public SettlementService(DriverSettlementRepository driverSettlementRepository,
                              DriverSettlementLineRepository driverSettlementLineRepository,
+                             DriverBankAccountRepository driverBankAccountRepository,
                              PaymentInvoiceLineRepository paymentInvoiceLineRepository,
                              PaymentReminderRepository paymentReminderRepository,
                              PaymentDriverRepository paymentDriverRepository,
                              DriverEarningsService driverEarningsService) {
         this.driverSettlementRepository = driverSettlementRepository;
         this.driverSettlementLineRepository = driverSettlementLineRepository;
+        this.driverBankAccountRepository = driverBankAccountRepository;
         this.paymentInvoiceLineRepository = paymentInvoiceLineRepository;
         this.paymentReminderRepository = paymentReminderRepository;
         this.paymentDriverRepository = paymentDriverRepository;
@@ -85,6 +90,11 @@ public class SettlementService {
 
             applyFigures(settlement, driverEarningsService.getMonthSummary(userId, month));
 
+            // A DRAFT has not paid anybody yet, so it follows the driver's
+            // current account. The early return above means a settlement that
+            // has left DRAFT keeps the account it actually paid into.
+            settlement.setBankAccount(activeAccountOf(driver));
+
             // Replace the old preview's lines with the paid lines as they stand now.
             driverSettlementLineRepository.deleteBySettlementId(settlement.getId());
             writeSettlementLines(settlement, driver.getId(), monthStart);
@@ -98,6 +108,7 @@ public class SettlementService {
                 .settlementMonth(monthStart)
                 .settlementDate(month.plusMonths(1).atDay(DriverEarningsService.SETTLEMENT_DAY))
                 .status(SettlementStatus.DRAFT)
+                .bankAccount(activeAccountOf(driver))
                 .build();
 
         applyFigures(settlement, driverEarningsService.getMonthSummary(userId, month));
@@ -106,6 +117,12 @@ public class SettlementService {
         writeSettlementLines(saved, driver.getId(), monthStart);
 
         return saved;
+    }
+
+    /** The driver's current payout account, or null if they have not added one. */
+    private DriverBankAccount activeAccountOf(Driver driver) {
+        return driverBankAccountRepository.findByDriverIdAndIsActiveTrue(driver.getId())
+                .orElse(null);
     }
 
     /** Copies this month's figures onto the settlement row. */

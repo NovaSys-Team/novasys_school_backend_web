@@ -100,6 +100,18 @@ public class DriverSettlement {
     @Column(length = 255)
     private String note;
 
+    /**
+     * The account this payout goes into, as it stood when the settlement was
+     * built. Once the settlement leaves DRAFT it keeps that account, so a
+     * driver changing their bank details later never rewrites where money that
+     * has already been paid actually went.
+     *
+     * <p>Null when the driver had no account on file at the time.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "bank_account_id")
+    private DriverBankAccount bankAccount;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
