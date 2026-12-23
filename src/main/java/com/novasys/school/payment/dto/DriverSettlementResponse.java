@@ -1,5 +1,6 @@
 package com.novasys.school.payment.dto;
 
+import com.novasys.school.payment.entity.DriverBankAccount;
 import com.novasys.school.payment.entity.DriverSettlement;
 import com.novasys.school.payment.entity.enums.SettlementStatus;
 
@@ -19,10 +20,20 @@ public record DriverSettlementResponse(
         int unpaidCount,
         BigDecimal unpaidAmount,
         SettlementStatus status,
-        String note
+        String note,
+        /**
+         * The account this payout went into, as it stood when the settlement was
+         * built. All four are null when the driver had no account on file then.
+         */
+        String bankName,
+        String maskedAccount,
+        String accountHolder,
+        String branch
 ) {
 
     public static DriverSettlementResponse from(DriverSettlement settlement) {
+        DriverBankAccount account = settlement.getBankAccount();
+
         return new DriverSettlementResponse(
                 settlement.getSettlementCode(),
                 settlement.getSettlementMonth(),
@@ -35,6 +46,10 @@ public record DriverSettlementResponse(
                 settlement.getUnpaidCount(),
                 settlement.getUnpaidAmount(),
                 settlement.getStatus(),
-                settlement.getNote());
+                settlement.getNote(),
+                account == null ? null : account.getBankName(),
+                account == null ? null : DriverBankAccountResponse.mask(account),
+                account == null ? null : account.getAccountHolder(),
+                account == null ? null : account.getBranch());
     }
 }

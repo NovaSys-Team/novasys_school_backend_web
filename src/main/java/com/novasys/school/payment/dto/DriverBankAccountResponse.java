@@ -19,7 +19,15 @@ public record DriverBankAccountResponse(
         return new DriverBankAccountResponse(
                 account.getBankName(),
                 account.getAccountHolder(),
-                account.getBankName() + " ••" + account.getAccountLastFour(),
+                mask(account),
                 account.getBranch());
+    }
+
+    /**
+     * The only form of an account number allowed to leave the server. Kept here
+     * so every response that shows an account masks it the same way.
+     */
+    public static String mask(DriverBankAccount account) {
+        return account.getBankName() + " ••" + account.getAccountLastFour();
     }
 }
