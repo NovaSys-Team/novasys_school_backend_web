@@ -93,6 +93,13 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- Google sign-in: verify Google ID tokens (signature, expiry, issuer, audience) -->
+		<dependency>
+			<groupId>com.google.api-client</groupId>
+			<artifactId>google-api-client</artifactId>
+			<version>2.9.4</version>
+		</dependency>
+
 		<!-- Lombok: compile-time annotation processor -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>
