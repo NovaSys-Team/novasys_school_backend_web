@@ -30,6 +30,25 @@ public interface PaymentInvoiceLineRepository extends JpaRepository<PaymentInvoi
     List<PaymentInvoiceLine> findForDriverMonth(@Param("driverId") Long driverId,
                                                 @Param("billingMonth") LocalDate billingMonth);
 
+    /**
+     * The same list as {@link #findForDriverMonth}, but with the child, the
+     * invoice and the invoice's parent fetched in the SAME query.
+     *
+     * <p>The driver's students screen shows a child name and a parent name on
+     * every row. Without this fetch, each row would trigger its own extra
+     * queries (the "N+1" problem) once the names were read.
+     */
+    @Query("""
+           select l from PaymentInvoiceLine l
+           join fetch l.student
+           join fetch l.invoice i
+           join fetch i.parent
+           where l.driver.id = :driverId
+             and i.billingMonth = :billingMonth
+           """)
+    List<PaymentInvoiceLine> findForDriverMonthWithDetails(@Param("driverId") Long driverId,
+                                                           @Param("billingMonth") LocalDate billingMonth);
+
     /** The same list narrowed to one invoice status, e.g. only the PAID ones. */
     @Query("""
            select l from PaymentInvoiceLine l
