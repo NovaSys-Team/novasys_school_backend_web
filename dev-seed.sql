@@ -156,9 +156,9 @@ INSERT INTO vehicles (driver_id, plate_number, vehicle_type, seat_capacity, avai
 SELECT :driver_id, 'SEED-' || :driver_id, 'VAN', 14, 10, now()
 WHERE NOT EXISTS (SELECT 1 FROM vehicles WHERE driver_id = :driver_id);
 
-INSERT INTO driver_pricing (driver_id, price_per_km, effective_from, is_active, created_at)
-SELECT :driver_id, 1200.00, DATE '2026-01-01', true, now()
-WHERE NOT EXISTS (SELECT 1 FROM driver_pricing WHERE driver_id = :driver_id AND is_active);
+INSERT INTO driver_pricing (driver_id, price_per_km, created_at, updated_at)
+SELECT :driver_id, 1200, now(), now()
+WHERE NOT EXISTS (SELECT 1 FROM driver_pricing WHERE driver_id = :driver_id);
 
 INSERT INTO routes (name, driver_id, vehicle_id, school, school_latitude, school_longitude,
                     is_active, total_distance_km, estimated_duration_minutes, created_at, updated_at)
@@ -202,7 +202,7 @@ FROM students s
 JOIN route_stops rs ON rs.student_id = s.id
 JOIN routes r ON r.id = rs.route_id
 JOIN drivers d ON d.id = r.driver_id
-JOIN driver_pricing dp ON dp.driver_id = d.id AND dp.is_active
+JOIN driver_pricing dp ON dp.driver_id = d.id
 WHERE s.parent_id = :PARENT_ID AND d.user_id = :DRIVER_USER_ID
   AND rs.route_id = :route_id AND rs.stop_type = 'PICKUP' AND rs.is_active;
 
