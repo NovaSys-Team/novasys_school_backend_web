@@ -25,7 +25,7 @@ import java.util.List;
 @Configuration
 public class ApiCorsConfig {
 
-    static final List<String> API_PATHS = List.of("/api/auth/**", "/api/parent/**");
+    static final List<String> API_PATHS = List.of("/api/auth/**", "/api/parent/**", "/api/driver/**", "/uploads/**");
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
