@@ -151,7 +151,8 @@ public class DriverVehicleService {
                         .vehicle(vehicle)
                         .photoLabel(label)
                         .build());
-        photo.setStoredPath(target.toString());
+        String webPath = "/uploads/vehicle-photos/" + vehicle.getId() + "/" + label + extension;
+        photo.setStoredPath(webPath);
         photo = vehiclePhotoRepository.save(photo);
 
         return new VehiclePhotoInfo(photo.getPhotoLabel(), photo.getStoredPath(), photo.getUploadedAt());
