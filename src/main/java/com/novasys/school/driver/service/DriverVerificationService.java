@@ -145,7 +145,7 @@ public class DriverVerificationService {
         doc.setDocumentStatus(DocumentStatus.PENDING);
         doc.setRejectionNote(null);
         doc.setOriginalFileName(originalName);
-        doc.setStoredPath(target.toString());
+        doc.setStoredPath("/uploads/driver-documents/" + driver.getId() + "/" + type.name() + extension);
         doc.setFileSize(file.getSize());
         doc.setContentType(file.getContentType());
         doc = driverDocumentRepository.save(doc);
