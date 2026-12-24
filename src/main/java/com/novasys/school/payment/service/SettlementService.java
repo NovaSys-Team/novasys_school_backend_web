@@ -103,7 +103,7 @@ public class SettlementService {
         }
 
         DriverSettlement settlement = DriverSettlement.builder()
-                .settlementCode(buildSettlementCode(month))
+                .settlementCode(buildSettlementCode(month, driver.getId()))
                 .driver(driver)
                 .settlementMonth(monthStart)
                 .settlementDate(month.plusMonths(1).atDay(DriverEarningsService.SETTLEMENT_DAY))
@@ -188,8 +188,11 @@ public class SettlementService {
     }
 
     /** The code shown in the driver app, e.g. {@code PO-202610} for October 2026. */
-    private static String buildSettlementCode(YearMonth month) {
-        return String.format("PO-%d%02d", month.getYear(), month.getMonthValue());
+    private String buildSettlementCode(YearMonth month, Long driverId) {
+        String code = String.format("PO-%d%02d", month.getYear(), month.getMonthValue());
+        // Keep the original code for the first driver. Codes are unique across all drivers.
+        return driverSettlementRepository.findBySettlementCode(code).isPresent()
+                ? code + "-" + driverId : code;
     }
 
     private Driver requireDriver(Long userId) {
