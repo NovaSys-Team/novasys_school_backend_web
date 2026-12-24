@@ -112,6 +112,7 @@ public class DriverProfileService {
 
         String originalName = Optional.ofNullable(file.getOriginalFilename()).orElse("profile");
         String extension = extractExtension(originalName);
+        UploadRules.checkPhoto(file, extension);
         Path driverDir = photosRoot.resolve(String.valueOf(driver.getId()));
         Path target = driverDir.resolve("profile" + extension);
 

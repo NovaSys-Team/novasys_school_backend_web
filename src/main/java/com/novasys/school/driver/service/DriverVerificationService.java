@@ -119,6 +119,7 @@ public class DriverVerificationService {
 
         String originalName = Optional.ofNullable(file.getOriginalFilename()).orElse("upload");
         String extension = extractExtension(originalName);
+        UploadRules.checkDocument(file, extension);
         Path driverDir = uploadsRoot.resolve(String.valueOf(driver.getId()));
         Path target = driverDir.resolve(type.name() + extension);
 
