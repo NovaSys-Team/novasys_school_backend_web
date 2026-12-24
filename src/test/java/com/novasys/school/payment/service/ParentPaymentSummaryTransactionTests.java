@@ -7,10 +7,10 @@ import com.novasys.school.entity.Vehicle;
 import com.novasys.school.entity.enums.Role;
 import com.novasys.school.entity.enums.VerificationStatus;
 import com.novasys.school.payment.dto.PaymentSummaryResponse;
-import com.novasys.school.payment.entity.DriverPricing;
+import com.novasys.school.driver.entity.DriverPricing;
 import com.novasys.school.payment.entity.enums.PaymentMethod;
 import com.novasys.school.payment.repository.PaymentRepository;
-import com.novasys.school.payment.repository.DriverPricingRepository;
+import com.novasys.school.driver.repository.DriverPricingRepository;
 import com.novasys.school.payment.repository.PaymentInvoiceRepository;
 import com.novasys.school.repository.DriverRepository;
 import com.novasys.school.repository.StudentRepository;
@@ -28,7 +28,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +54,10 @@ import static org.assertj.core.api.Assertions.assertThatCode;
  * calls the service the way the controller does, lets Spring open, commit and
  * close a real transaction, and cleans its own rows up afterwards.
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:paymentCommitTests;DB_CLOSE_DELAY=-1")
+// NON_KEYWORDS=YEAR is repeated here because this class overrides the datasource
+// url, so the setting in src/test/resources/application.properties does not apply.
+// Remove it if the Vehicle entity's "year" column is ever renamed.
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:paymentCommitTests;DB_CLOSE_DELAY=-1;NON_KEYWORDS=YEAR")
 class ParentPaymentSummaryTransactionTests {
 
     private static final String PASSWORD = "made-up-pass-1";
@@ -277,9 +279,7 @@ class ParentPaymentSummaryTransactionTests {
 
         driverPricingRepository.saveAndFlush(DriverPricing.builder()
                 .driver(driver)
-                .pricePerKm(new BigDecimal("1200.00"))
-                .effectiveFrom(LocalDate.of(2026, 1, 1))
-                .isActive(true)
+                .pricePerKm(1200)
                 .build());
     }
 

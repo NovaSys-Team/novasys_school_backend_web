@@ -43,6 +43,9 @@ out/
 .DS_Store
 Thumbs.db
 
+### Driver document uploads (D01 verification files) ###
+uploads/
+
 ### Local configuration and secrets ###
 .env
 .env.*

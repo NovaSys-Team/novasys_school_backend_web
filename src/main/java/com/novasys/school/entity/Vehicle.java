@@ -44,6 +44,28 @@ public class Vehicle {
     @Column(name = "available_seats", nullable = false)
     private Integer availableSeats;
 
+    // --- Vehicle setup data (from D11) ---
+
+    @Column(length = 50)
+    private String make;
+
+    @Column(name = "vehicle_model", length = 50)
+    private String model;
+
+    @Column(length = 10)
+    private String year;
+
+    @Column(length = 30)
+    private String color;
+
+    @Column(name = "ac_available", nullable = false)
+    @Builder.Default
+    private boolean acAvailable = false;
+
+    @Column(name = "female_attendant", nullable = false)
+    @Builder.Default
+    private boolean femaleAttendant = false;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

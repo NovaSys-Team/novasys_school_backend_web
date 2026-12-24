@@ -1,22 +1,21 @@
 package com.novasys.school.payment.service;
 
+import com.novasys.school.driver.entity.DriverPricing;
+import com.novasys.school.driver.repository.DriverPricingRepository;
 import com.novasys.school.entity.Driver;
 import com.novasys.school.payment.dto.DriverBankAccountResponse;
 import com.novasys.school.payment.dto.DriverPricingResponse;
 import com.novasys.school.payment.dto.UpdateBankAccountRequest;
 import com.novasys.school.payment.dto.UpdatePricingRequest;
 import com.novasys.school.payment.entity.DriverBankAccount;
-import com.novasys.school.payment.entity.DriverPricing;
 import com.novasys.school.payment.exception.PaymentException;
 import com.novasys.school.payment.repository.DriverBankAccountRepository;
-import com.novasys.school.payment.repository.DriverPricingRepository;
 import com.novasys.school.payment.repository.PaymentDriverRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.util.Optional;
+import java.math.RoundingMode;
 
 /**
  * A driver's own payout settings: where they are paid, and what they charge.
@@ -89,7 +88,7 @@ public class DriverAccountService {
     public DriverPricingResponse getPricing(Long userId) {
         Driver driver = requireDriver(userId);
 
-        return driverPricingRepository.findByDriverIdAndIsActiveTrue(driver.getId())
+        return driverPricingRepository.findByDriverId(driver.getId())
                 .map(DriverPricingResponse::from)
                 .orElseThrow(() -> new PaymentException(NO_PRICING, HttpStatus.NOT_FOUND));
     }
@@ -97,31 +96,27 @@ public class DriverAccountService {
     /**
      * Sets a new price per kilometre.
      *
-     * <p>The old row is marked inactive rather than changed or deleted. Old rows
-     * are kept so past invoices can still be explained: an invoice line records
-     * the rate that applied when it was created, and keeping the pricing history
-     * means that figure can always be traced back to a real, dated decision.
+     * <p>The driver's single {@code driver_pricing} row is overwritten in place,
+     * because that table is owned by Samani's driver module and holds one row per
+     * driver with no history. Past invoices stay correct regardless: an invoice
+     * line copies {@code rate_per_km} when it is created, so a later price change
+     * cannot rewrite an old invoice.
+     *
+     * <p>The column is an {@code Integer}, so the incoming decimal is rounded to
+     * whole rupees (HALF_UP) before it is stored.
      */
     @Transactional
     public DriverPricingResponse updatePricing(Long userId, UpdatePricingRequest request) {
         Driver driver = requireDriver(userId);
 
-        Optional<DriverPricing> current =
-                driverPricingRepository.findByDriverIdAndIsActiveTrue(driver.getId());
+        DriverPricing pricing = driverPricingRepository.findByDriverId(driver.getId())
+                .orElseGet(() -> DriverPricing.builder().driver(driver).build());
 
-        current.ifPresent(old -> {
-            old.setActive(false);
-            driverPricingRepository.save(old);
-        });
+        pricing.setPricePerKm(request.pricePerKm()
+                .setScale(0, RoundingMode.HALF_UP)
+                .intValue());
 
-        DriverPricing replacement = driverPricingRepository.save(DriverPricing.builder()
-                .driver(driver)
-                .pricePerKm(request.pricePerKm())
-                .effectiveFrom(LocalDate.now())
-                .isActive(true)
-                .build());
-
-        return DriverPricingResponse.from(replacement);
+        return DriverPricingResponse.from(driverPricingRepository.save(pricing));
     }
 
     /**

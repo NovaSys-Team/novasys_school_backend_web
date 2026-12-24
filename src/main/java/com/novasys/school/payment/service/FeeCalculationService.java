@@ -1,12 +1,12 @@
 package com.novasys.school.payment.service;
 
+import com.novasys.school.driver.entity.DriverPricing;
+import com.novasys.school.driver.repository.DriverPricingRepository;
 import com.novasys.school.entity.Driver;
 import com.novasys.school.entity.Student;
 import com.novasys.school.payment.dto.FeeBreakdown;
-import com.novasys.school.payment.entity.DriverPricing;
 import com.novasys.school.payment.entity.enums.TripOption;
 import com.novasys.school.payment.exception.NoBillableTransportException;
-import com.novasys.school.payment.repository.DriverPricingRepository;
 import com.novasys.school.tracking.entity.Route;
 import com.novasys.school.tracking.entity.RouteStop;
 import com.novasys.school.tracking.entity.enums.StopType;
@@ -87,11 +87,13 @@ public class FeeCalculationService {
 
         // STEP 3 - the price this driver is charging right now.
         DriverPricing pricing = driverPricingRepository
-                .findByDriverIdAndIsActiveTrue(driver.getId())
+                .findByDriverId(driver.getId())
                 .orElseThrow(() -> new NoBillableTransportException(
                         "This driver has not set a price per kilometre yet."));
 
-        BigDecimal ratePerKm = pricing.getPricePerKm();
+        // The column is an Integer (Samani's driver module owns driver_pricing),
+        // so it is widened here. The formula below is unchanged.
+        BigDecimal ratePerKm = BigDecimal.valueOf(pricing.getPricePerKm());
 
         // STEP 4 - distance x rate x trip factor, rounded to whole rupees.
         BigDecimal amount = distanceKm
