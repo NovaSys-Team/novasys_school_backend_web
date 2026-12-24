@@ -8,17 +8,16 @@ import com.novasys.school.payment.dto.DriverPricingResponse;
 import com.novasys.school.payment.dto.UpdateBankAccountRequest;
 import com.novasys.school.payment.dto.UpdatePricingRequest;
 import com.novasys.school.payment.entity.DriverBankAccount;
-import com.novasys.school.payment.entity.DriverPricing;
+import com.novasys.school.driver.entity.DriverPricing;
 import com.novasys.school.payment.exception.PaymentException;
 import com.novasys.school.payment.repository.DriverBankAccountRepository;
-import com.novasys.school.payment.repository.DriverPricingRepository;
+import com.novasys.school.driver.repository.DriverPricingRepository;
 import com.novasys.school.payment.repository.PaymentDriverRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -114,21 +113,22 @@ class DriverAccountServiceTests {
         verify(driverBankAccountRepository, times(1)).save(any(DriverBankAccount.class));
     }
 
-    // ---------- (c) changing the price keeps the old row as history ----------
+    // ---------- (c) changing the price overwrites the driver's single row ----------
+    // driver_pricing is owned by Samani's driver module: one row per driver, no
+    // history. Old invoices stay correct because the invoice line copies
+    // rate_per_km when it is created.
 
     @Test
-    void changingThePriceDeactivatesTheOldRowAndCreatesANewActiveOne() {
+    void changingThePriceOverwritesTheDriversExistingRowInPlace() {
         givenDriverExists();
-        DriverPricing old = DriverPricing.builder()
+        DriverPricing existing = DriverPricing.builder()
                 .id(1L)
                 .driver(driver())
-                .pricePerKm(new BigDecimal("1200.00"))
-                .effectiveFrom(LocalDate.of(2026, 1, 1))
-                .isActive(true)
+                .pricePerKm(1200)
                 .build();
 
-        when(driverPricingRepository.findByDriverIdAndIsActiveTrue(DRIVER_ID))
-                .thenReturn(Optional.of(old));
+        when(driverPricingRepository.findByDriverId(DRIVER_ID))
+                .thenReturn(Optional.of(existing));
         when(driverPricingRepository.save(any(DriverPricing.class)))
                 .thenAnswer(call -> call.getArgument(0));
 
@@ -136,34 +136,51 @@ class DriverAccountServiceTests {
                 service.updatePricing(USER_ID, new UpdatePricingRequest(new BigDecimal("1500.00")));
 
         ArgumentCaptor<DriverPricing> captor = ArgumentCaptor.forClass(DriverPricing.class);
-        verify(driverPricingRepository, times(2)).save(captor.capture());
-        List<DriverPricing> saved = captor.getAllValues();
+        verify(driverPricingRepository, times(1)).save(captor.capture());
 
-        // The old row is kept, just switched off, so past invoices can still be explained.
-        assertThat(saved.getFirst()).isSameAs(old);
-        assertThat(saved.getFirst().isActive()).isFalse();
-        assertThat(saved.getFirst().getPricePerKm()).isEqualByComparingTo("1200.00");
-
-        // The new row is active and dated today.
-        DriverPricing replacement = saved.getLast();
-        assertThat(replacement).isNotSameAs(old);
-        assertThat(replacement.isActive()).isTrue();
-        assertThat(replacement.getPricePerKm()).isEqualByComparingTo("1500.00");
-        assertThat(replacement.getEffectiveFrom()).isEqualTo(LocalDate.now());
+        // The same row is reused and its price replaced - no second row is created.
+        DriverPricing saved = captor.getValue();
+        assertThat(saved).isSameAs(existing);
+        assertThat(saved.getId()).isEqualTo(1L);
+        assertThat(saved.getPricePerKm()).isEqualTo(1500);
 
         assertThat(response.pricePerKm()).isEqualByComparingTo("1500.00");
     }
 
     @Test
-    void aDriverSettingAPriceForTheFirstTimeNeedsNoOldRow() {
+    void aDriverSettingAPriceForTheFirstTimeGetsANewRow() {
         givenDriverExists();
-        when(driverPricingRepository.findByDriverIdAndIsActiveTrue(DRIVER_ID)).thenReturn(Optional.empty());
+        when(driverPricingRepository.findByDriverId(DRIVER_ID)).thenReturn(Optional.empty());
         when(driverPricingRepository.save(any(DriverPricing.class)))
                 .thenAnswer(call -> call.getArgument(0));
 
         service.updatePricing(USER_ID, new UpdatePricingRequest(new BigDecimal("1500.00")));
 
-        verify(driverPricingRepository, times(1)).save(any(DriverPricing.class));
+        ArgumentCaptor<DriverPricing> captor = ArgumentCaptor.forClass(DriverPricing.class);
+        verify(driverPricingRepository, times(1)).save(captor.capture());
+        assertThat(captor.getValue().getPricePerKm()).isEqualTo(1500);
+    }
+
+    /**
+     * The stored column is an Integer, so a decimal price is rounded HALF_UP to
+     * whole rupees. 1500.50 goes up to 1501; 1500.49 stays at 1500.
+     */
+    @Test
+    void aDecimalPriceIsRoundedToWholeRupeesHalfUp() {
+        givenDriverExists();
+        when(driverPricingRepository.findByDriverId(DRIVER_ID)).thenReturn(Optional.empty());
+        when(driverPricingRepository.save(any(DriverPricing.class)))
+                .thenAnswer(call -> call.getArgument(0));
+
+        ArgumentCaptor<DriverPricing> captor = ArgumentCaptor.forClass(DriverPricing.class);
+
+        service.updatePricing(USER_ID, new UpdatePricingRequest(new BigDecimal("1500.50")));
+        service.updatePricing(USER_ID, new UpdatePricingRequest(new BigDecimal("1500.49")));
+
+        verify(driverPricingRepository, times(2)).save(captor.capture());
+        List<DriverPricing> saved = captor.getAllValues();
+        assertThat(saved.getFirst().getPricePerKm()).isEqualTo(1501);
+        assertThat(saved.getLast().getPricePerKm()).isEqualTo(1500);
     }
 
     // ---------- (d) the caller is not a driver ----------
@@ -200,7 +217,7 @@ class DriverAccountServiceTests {
     void aDriverWithNoBankAccountOrPriceGetsAClearMessage() {
         givenDriverExists();
         when(driverBankAccountRepository.findByDriverIdAndIsActiveTrue(DRIVER_ID)).thenReturn(Optional.empty());
-        when(driverPricingRepository.findByDriverIdAndIsActiveTrue(DRIVER_ID)).thenReturn(Optional.empty());
+        when(driverPricingRepository.findByDriverId(DRIVER_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getBankAccount(USER_ID))
                 .isInstanceOf(PaymentException.class)
