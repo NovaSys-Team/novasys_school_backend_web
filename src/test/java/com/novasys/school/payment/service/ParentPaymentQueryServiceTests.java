@@ -5,12 +5,11 @@ import com.novasys.school.entity.enums.Role;
 import com.novasys.school.payment.dto.PaymentSummaryResponse;
 import com.novasys.school.payment.entity.PaymentInvoice;
 import com.novasys.school.payment.entity.enums.InvoiceStatus;
-import com.novasys.school.payment.exception.PaymentException;
+import com.novasys.school.payment.exception.NoBillableTransportException;
 import com.novasys.school.payment.repository.PaymentInvoiceRepository;
 import com.novasys.school.payment.repository.PaymentRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -100,9 +99,8 @@ class ParentPaymentQueryServiceTests {
         when(paymentInvoiceRepository.findByParentIdAndBillingMonth(PARENT_ID, MONTH_START))
                 .thenReturn(Optional.empty());
         when(invoiceService.createMonthlyInvoice(PARENT_ID, THIS_MONTH))
-                .thenThrow(new PaymentException(
-                        "This parent has no children with active transport.",
-                        HttpStatus.UNPROCESSABLE_CONTENT));
+                .thenThrow(new NoBillableTransportException(
+                        "This parent has no children with active transport."));
         when(paymentInvoiceRepository.findByParentIdAndStatusInOrderByDueDateAsc(PARENT_ID, UNPAID))
                 .thenReturn(List.of());
 

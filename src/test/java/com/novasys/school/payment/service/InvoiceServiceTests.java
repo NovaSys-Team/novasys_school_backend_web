@@ -8,6 +8,7 @@ import com.novasys.school.payment.dto.FeeBreakdown;
 import com.novasys.school.payment.entity.PaymentInvoice;
 import com.novasys.school.payment.entity.enums.InvoiceStatus;
 import com.novasys.school.payment.entity.enums.TripOption;
+import com.novasys.school.payment.exception.NoBillableTransportException;
 import com.novasys.school.payment.exception.PaymentException;
 import com.novasys.school.payment.repository.PaymentInvoiceRepository;
 import com.novasys.school.payment.repository.PaymentStudentRepository;
@@ -238,9 +239,8 @@ class InvoiceServiceTests {
 
     private void givenChildHasNoTransport(Student child) {
         when(feeCalculationService.calculateFor(eq(child), any(TripOption.class)))
-                .thenThrow(new PaymentException(
-                        "This child has no active transport route yet.",
-                        HttpStatus.UNPROCESSABLE_CONTENT));
+                .thenThrow(new NoBillableTransportException(
+                        "This child has no active transport route yet."));
     }
 
     private void givenSaveReturnsWhateverItIsGiven() {

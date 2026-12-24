@@ -40,20 +40,25 @@
 --   SELECT id, email, role FROM users WHERE role IN ('PARENT', 'DRIVER');
 --
 --
--- STEP 2 - PUT THE TWO IDS IN THE PLACEHOLDERS BELOW.
--- A few lines down are the two lines that read:
+-- STEP 2 - GIVE IT THE TWO IDS. EITHER WAY WORKS.
 --
---   \set PARENT_ID 0
---   \set DRIVER_USER_ID 0
---
--- Replace each 0 with the real id, for example:
---
---   \set PARENT_ID 7
---   \set DRIVER_USER_ID 8
---
--- Or leave both lines alone and pass the ids on the command line instead:
+-- The easy way, without editing anything - pass them on the command line:
 --
 --   -v PARENT_ID=7 -v DRIVER_USER_ID=8
+--
+-- Or edit the two lines further down that read:
+--
+--   \set PARENT_ID 6
+--   \set DRIVER_USER_ID 3
+--
+-- and put your own ids there.
+--
+-- Anything passed with -v always wins. The ids written in the file are only
+-- used for an id that -v did not give, so you can keep your usual ids in the
+-- file and still override one of them for a one-off test.
+--
+-- Whichever way you choose, the script prints the two ids it is about to use
+-- before it inserts anything, so you can see it took the right ones.
 --
 -- If you forget one, or swap the two around, the script stops straight away
 -- with a plain-English message and inserts nothing. The checks below look at
@@ -71,30 +76,33 @@
 --
 --
 -- SAFE TO RUN TWICE
--- Every row this file adds has a fixed id and every insert ends with
--- ON CONFLICT DO NOTHING, so running the file again changes nothing and
--- reports no error. The ids are deliberately high (900001 and up) so they can
--- never collide with ids the application generates for itself.
---
--- The one thing it will NOT do is move the seed data to a different driver.
--- If you run it once with driver A and then again with driver B, the rows
--- still belong to driver A. To start over, delete the seed rows first:
---
---   DELETE FROM route_stops    WHERE id = 900001;
---   DELETE FROM routes         WHERE id = 900001;
---   DELETE FROM driver_pricing WHERE id = 900001;
---   DELETE FROM students       WHERE id = 900001;
---   DELETE FROM vehicles       WHERE id = 900001;
---   DELETE FROM drivers        WHERE id = 900001;
---
--- (In that order, so no row is removed while another still points at it.)
--- ===========================================================================
-
+-- Reuse the seed route for this driver and the child for this parent on
+-- that route. PostgreSQL allocates new IDs, leaving older families intact.
 \set ON_ERROR_STOP on
 
--- >>> REPLACE BOTH ZEROS WITH THE REAL IDS <<<
-\set PARENT_ID 0
-\set DRIVER_USER_ID 0
+-- --------------------------------------------------------------------------
+-- The two ids.
+--
+-- Anything passed with -v on the command line WINS. The values written here
+-- are only used when that id was not passed at all.
+--
+-- psql's :{?NAME} asks "was this variable set?", so each \set below runs only
+-- when the answer is no. Setting them unconditionally - which this file used to
+-- do - overwrote the -v values and made -v look broken.
+-- --------------------------------------------------------------------------
+
+-- >>> THE IDS USED WHEN -v IS NOT GIVEN <<<
+\if :{?PARENT_ID}
+\else
+\set PARENT_ID 6
+\endif
+
+\if :{?DRIVER_USER_ID}
+\else
+\set DRIVER_USER_ID 3
+\endif
+
+\echo 'Seeding for PARENT_ID' :PARENT_ID 'and DRIVER_USER_ID' :DRIVER_USER_ID
 
 
 -- --------------------------------------------------------------------------
@@ -134,136 +142,68 @@ SELECT CASE WHEN EXISTS (SELECT 1 FROM users WHERE id = :DRIVER_USER_ID AND role
 
 
 -- --------------------------------------------------------------------------
--- 1. The driver profile for that real driver account.
---
---    "users" holds the login; "drivers" holds the driving side of it (licence,
---    verification). Registering only creates the login, so the profile is
---    added here.
---
---    The WHERE NOT EXISTS keeps it to one profile per account. If the driver
---    already has one - made by a teammate's screen, or by an earlier run of
---    this file - nothing is inserted and that existing profile is used. Two
---    profiles for one account would break every driver screen, because the
---    code expects to find exactly one.
--- --------------------------------------------------------------------------
-INSERT INTO drivers (id, user_id, license_number, verification_status, created_at)
-SELECT 900001, :DRIVER_USER_ID, 'SEED-LICENCE-0001', 'VERIFIED', now()
-WHERE NOT EXISTS (SELECT 1 FROM drivers WHERE user_id = :DRIVER_USER_ID)
-ON CONFLICT DO NOTHING;
+BEGIN;
 
+-- Reuse existing profiles, vehicles and active prices, including the original
+-- seed records. A failed lookup rolls back the whole seed on disconnect.
+INSERT INTO drivers (user_id, license_number, verification_status, created_at)
+SELECT :DRIVER_USER_ID, 'SEED-LICENCE-' || :DRIVER_USER_ID, 'VERIFIED', now()
+WHERE NOT EXISTS (SELECT 1 FROM drivers WHERE user_id = :DRIVER_USER_ID);
 
--- --------------------------------------------------------------------------
--- 2. The driver's van.
---
---    From here on, every insert finds the driver by looking up the account id,
---    so it works whether the profile was just created above or was already
---    there.
--- --------------------------------------------------------------------------
-INSERT INTO vehicles (id, driver_id, plate_number, vehicle_type, seat_capacity, available_seats, created_at)
-SELECT 900001, d.id, 'SEED-1234', 'VAN', 14, 10, now()
-FROM drivers d
-WHERE d.user_id = :DRIVER_USER_ID
-ON CONFLICT DO NOTHING;
+SELECT id AS driver_id FROM drivers WHERE user_id = :DRIVER_USER_ID \gset
 
+INSERT INTO vehicles (driver_id, plate_number, vehicle_type, seat_capacity, available_seats, created_at)
+SELECT :driver_id, 'SEED-' || :driver_id, 'VAN', 14, 10, now()
+WHERE NOT EXISTS (SELECT 1 FROM vehicles WHERE driver_id = :driver_id);
 
--- --------------------------------------------------------------------------
--- 3. The child. parent_id is the real parent account.
---
---    The pickup point and the school share the same longitude. Along a single
---    line of longitude the distance works out as exactly
---    earth_radius x change_in_latitude, so these two points are 6400 m apart:
---
---      pickup   6.9271000000 N, 79.8612 E
---      school   6.9846565828 N, 79.8612 E   (+0.0575565828 degrees = 6400 m)
--- --------------------------------------------------------------------------
-INSERT INTO students (id, full_name, school, grade,
-                      pickup_latitude, pickup_longitude, pickup_address,
-                      dropoff_latitude, dropoff_longitude, dropoff_address,
-                      parent_id, created_at)
-VALUES (900001,
-        'Sanuli Perera',
-        'Visakha Vidyalaya',
-        '6',
-        6.9271000000, 79.8612000000, '42 Seed Lane, Colombo',
-        6.9846565828, 79.8612000000, 'Visakha Vidyalaya, Colombo',
-        :PARENT_ID,
-        now())
-ON CONFLICT DO NOTHING;
+INSERT INTO driver_pricing (driver_id, price_per_km, effective_from, is_active, created_at)
+SELECT :driver_id, 1200.00, DATE '2026-01-01', true, now()
+WHERE NOT EXISTS (SELECT 1 FROM driver_pricing WHERE driver_id = :driver_id AND is_active);
 
+INSERT INTO routes (name, driver_id, vehicle_id, school, school_latitude, school_longitude,
+                    is_active, total_distance_km, estimated_duration_minutes, created_at, updated_at)
+SELECT 'Seed morning route', :driver_id, v.id, 'Visakha Vidyalaya', 6.9846565828, 79.8612,
+       true, 6.40, 25, now(), now()
+FROM vehicles v
+WHERE v.driver_id = :driver_id AND NOT EXISTS (
+    SELECT 1 FROM routes WHERE driver_id = :driver_id AND name = 'Seed morning route' AND is_active
+);
 
--- --------------------------------------------------------------------------
--- 4. The active route, driven by that driver in that van. Its school
---    coordinates are the 6.4 km point.
--- --------------------------------------------------------------------------
-INSERT INTO routes (id, name, driver_id, vehicle_id, school,
-                    school_latitude, school_longitude, is_active,
-                    total_distance_km, estimated_duration_minutes,
-                    created_at, updated_at)
-SELECT 900001,
-       'Seed morning route',
-       d.id,
-       v.id,
-       'Visakha Vidyalaya',
-       6.9846565828, 79.8612000000,
-       true,
-       6.40, 25,
-       now(), now()
-FROM drivers d
-         JOIN vehicles v ON v.driver_id = d.id
-WHERE d.user_id = :DRIVER_USER_ID
-ON CONFLICT DO NOTHING;
+SELECT id AS route_id FROM routes
+WHERE driver_id = :driver_id AND name = 'Seed morning route' AND is_active \gset
 
-
--- --------------------------------------------------------------------------
--- 5. The active PICKUP stop. This is what joins the child to the driver:
---    Student -> RouteStop -> Route -> Route.driver
--- --------------------------------------------------------------------------
-INSERT INTO route_stops (id, route_id, student_id, stop_type,
-                         latitude, longitude, address,
+-- The pickup is 6.40 km south of the school. Insert the child and pickup
+-- together only if this parent has no matching seed child on this route.
+WITH new_child AS (
+    INSERT INTO students (full_name, school, grade, pickup_latitude, pickup_longitude,
+                          pickup_address, dropoff_latitude, dropoff_longitude, dropoff_address,
+                          parent_id, created_at)
+    SELECT 'Sanuli Perera', 'Visakha Vidyalaya', '6', 6.9271, 79.8612,
+           '42 Seed Lane, Colombo', 6.9846565828, 79.8612, 'Visakha Vidyalaya, Colombo',
+           :PARENT_ID, now()
+    WHERE NOT EXISTS (
+        SELECT 1 FROM students s JOIN route_stops rs ON rs.student_id = s.id
+        WHERE s.parent_id = :PARENT_ID AND s.full_name = 'Sanuli Perera'
+          AND s.pickup_address = '42 Seed Lane, Colombo'
+          AND rs.route_id = :route_id AND rs.stop_type = 'PICKUP' AND rs.is_active
+    )
+    RETURNING id
+)
+INSERT INTO route_stops (route_id, student_id, stop_type, latitude, longitude, address,
                          stop_order, is_active, created_at)
-VALUES (900001,
-        900001,
-        900001,
-        'PICKUP',
-        6.9271000000, 79.8612000000, '42 Seed Lane, Colombo',
-        1,
-        true,
-        now())
-ON CONFLICT DO NOTHING;
+SELECT :route_id, id, 'PICKUP', 6.9271, 79.8612, '42 Seed Lane, Colombo',
+       (SELECT coalesce(max(stop_order), 0) + 1 FROM route_stops WHERE route_id = :route_id),
+       true, now()
+FROM new_child;
 
-
--- --------------------------------------------------------------------------
--- 6. The driver's price per kilometre. The driver sets this themselves in the
---    app; 1200 is the default shown on the pricing screen.
---
---    effective_from only records when the price started. The fee calculation
---    uses the one active price, so any past date is fine here.
--- --------------------------------------------------------------------------
-INSERT INTO driver_pricing (id, driver_id, price_per_km, effective_from, is_active, created_at)
-SELECT 900001, d.id, 1200.00, DATE '2026-01-01', true, now()
-FROM drivers d
-WHERE d.user_id = :DRIVER_USER_ID
-ON CONFLICT DO NOTHING;
-
-
--- --------------------------------------------------------------------------
--- Show what is now in place, so you can check it worked.
---
--- One row means everything is joined up. No rows means a link is missing.
--- --------------------------------------------------------------------------
-SELECT s.full_name                AS child,
-       pu.email                   AS parent_login,
-       du.email                   AS driver_login,
-       r.school                   AS school,
-       dp.price_per_km            AS price_per_km,
-       rs.stop_type               AS stop_type,
-       rs.is_active               AS stop_active,
-       r.is_active                AS route_active
+SELECT s.id AS student_id, s.full_name, s.parent_id, d.user_id AS driver_user_id,
+       rs.route_id, rs.stop_type, dp.price_per_km
 FROM students s
-         JOIN users pu          ON pu.id = s.parent_id
-         JOIN route_stops rs    ON rs.student_id = s.id
-         JOIN routes r          ON r.id = rs.route_id
-         JOIN drivers d         ON d.id = r.driver_id
-         JOIN users du          ON du.id = d.user_id
-         JOIN driver_pricing dp ON dp.driver_id = d.id AND dp.is_active
-WHERE s.id = 900001;
+JOIN route_stops rs ON rs.student_id = s.id
+JOIN routes r ON r.id = rs.route_id
+JOIN drivers d ON d.id = r.driver_id
+JOIN driver_pricing dp ON dp.driver_id = d.id AND dp.is_active
+WHERE s.parent_id = :PARENT_ID AND d.user_id = :DRIVER_USER_ID
+  AND rs.route_id = :route_id AND rs.stop_type = 'PICKUP' AND rs.is_active;
+
+COMMIT;

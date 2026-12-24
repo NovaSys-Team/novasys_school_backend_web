@@ -83,7 +83,6 @@ public class ParentPaymentController {
             @AuthenticationPrincipal AuthenticatedUser parent,
             @PathVariable String reference) {
 
-        return ResponseEntity.ok(ApiResponse.ok(ReceiptResponse.from(
-                paymentService.findReceipt(parent.id(), reference))));
+        return ResponseEntity.ok(ApiResponse.ok(paymentService.getReceipt(parent.id(), reference)));
     }
 }

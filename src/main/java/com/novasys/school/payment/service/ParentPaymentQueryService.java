@@ -6,7 +6,7 @@ import com.novasys.school.payment.dto.PaymentSummaryResponse;
 import com.novasys.school.payment.entity.PaymentInvoice;
 import com.novasys.school.payment.entity.enums.InvoiceStatus;
 import com.novasys.school.payment.entity.enums.PaymentStatus;
-import com.novasys.school.payment.exception.PaymentException;
+import com.novasys.school.payment.exception.NoBillableTransportException;
 import com.novasys.school.payment.repository.PaymentInvoiceRepository;
 import com.novasys.school.payment.repository.PaymentRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -94,11 +94,8 @@ public class ParentPaymentQueryService {
 
         try {
             invoiceService.createMonthlyInvoice(parentId, thisMonth);
-        } catch (PaymentException nothingToBill) {
-            // None of this parent's children has active transport yet, so there
-            // is nothing to bill. That is not an error to put in front of a
-            // parent: the summary is simply empty, which the app shows as
-            // "No active transport subscription".
+        } catch (NoBillableTransportException nothingToBill) {
+            // Still return any unpaid invoices from earlier months.
         } catch (DataIntegrityViolationException lostTheRace) {
             // Two summary requests can arrive together. The unique constraint
             // on (parent_id, billing_month) means one of them loses the race.
