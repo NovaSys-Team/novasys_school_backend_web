@@ -1,5 +1,6 @@
 package com.novasys.school.payment.service;
 
+import com.novasys.school.payment.dto.ReceiptResponse;
 import com.novasys.school.payment.entity.Payment;
 import com.novasys.school.payment.entity.PaymentInvoice;
 import com.novasys.school.payment.entity.enums.InvoiceStatus;
@@ -127,5 +128,11 @@ public class PaymentService {
                 .filter(payment -> payment.getParent().getId().equals(parentId))
                 .filter(payment -> payment.getStatus() == PaymentStatus.CONFIRMED)
                 .orElseThrow(() -> new PaymentException(RECEIPT_NOT_FOUND, HttpStatus.NOT_FOUND));
+    }
+
+    /** Read the parent and invoice lines while their Hibernate session is open. */
+    @Transactional(readOnly = true)
+    public ReceiptResponse getReceipt(Long parentId, String reference) {
+        return ReceiptResponse.from(findReceipt(parentId, reference));
     }
 }

@@ -8,6 +8,7 @@ import com.novasys.school.payment.entity.PaymentInvoice;
 import com.novasys.school.payment.entity.PaymentInvoiceLine;
 import com.novasys.school.payment.entity.enums.InvoiceStatus;
 import com.novasys.school.payment.entity.enums.TripOption;
+import com.novasys.school.payment.exception.NoBillableTransportException;
 import com.novasys.school.payment.exception.PaymentException;
 import com.novasys.school.payment.repository.PaymentInvoiceRepository;
 import com.novasys.school.payment.repository.PaymentStudentRepository;
@@ -68,10 +69,12 @@ public class InvoiceService {
      * Creates this parent's invoice for one billing month, or returns the
      * invoice that already exists.
      *
+     * Missing transport can be skipped by the caller in the same transaction.
+     *
      * @throws PaymentException if the parent does not exist, or none of their
      *                          children has active transport
      */
-    @Transactional
+    @Transactional(noRollbackFor = NoBillableTransportException.class)
     public PaymentInvoice createMonthlyInvoice(Long parentId, YearMonth billingMonth) {
 
         // STEP 1 - load the parent. A driver or admin id must not pass as a parent.
@@ -101,7 +104,7 @@ public class InvoiceService {
                         // TODO: read the real trip option from the transport assignment
                         //       once that module exists (Vishmi / Samani).
                         TripOption.BOTH_TRIPS);
-            } catch (PaymentException notTransportedYet) {
+            } catch (NoBillableTransportException notTransportedYet) {
                 // This child has no active transport, or their driver has set no
                 // price. Leave them off the invoice and carry on with the others.
                 continue;
@@ -119,9 +122,8 @@ public class InvoiceService {
 
         // STEP 5 - an invoice with no lines would be meaningless.
         if (lines.isEmpty()) {
-            throw new PaymentException(
-                    "This parent has no children with active transport.",
-                    HttpStatus.UNPROCESSABLE_CONTENT);
+            throw new NoBillableTransportException(
+                    "This parent has no children with active transport.");
         }
 
         // STEP 6 - build the invoice and attach every line.

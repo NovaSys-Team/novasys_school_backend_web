@@ -5,14 +5,13 @@ import com.novasys.school.entity.Student;
 import com.novasys.school.payment.dto.FeeBreakdown;
 import com.novasys.school.payment.entity.DriverPricing;
 import com.novasys.school.payment.entity.enums.TripOption;
-import com.novasys.school.payment.exception.PaymentException;
+import com.novasys.school.payment.exception.NoBillableTransportException;
 import com.novasys.school.payment.repository.DriverPricingRepository;
 import com.novasys.school.tracking.entity.Route;
 import com.novasys.school.tracking.entity.RouteStop;
 import com.novasys.school.tracking.entity.enums.StopType;
 import com.novasys.school.tracking.repository.RouteStopRepository;
 import com.novasys.school.tracking.util.HaversineUtil;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,10 +54,12 @@ public class FeeCalculationService {
     /**
      * Calculates the monthly fee for one child.
      *
-     * @throws PaymentException if the child has no active route, or their
+     * Missing transport can be skipped by the caller in the same transaction.
+     *
+     * @throws NoBillableTransportException if the child has no active route, or their
      *                          driver has not set a price yet
      */
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, noRollbackFor = NoBillableTransportException.class)
     public FeeBreakdown calculateFor(Student student,
                                      // TODO: trip option should come from the transport assignment
                                      //       once that module exists (Vishmi / Samani).
@@ -70,9 +71,8 @@ public class FeeCalculationService {
                 .filter(stop -> stop.getStopType() == StopType.PICKUP)
                 .filter(stop -> stop.getRoute() != null && stop.getRoute().isActive())
                 .findFirst()
-                .orElseThrow(() -> new PaymentException(
-                        "This child has no active transport route yet.",
-                        HttpStatus.UNPROCESSABLE_CONTENT));
+                .orElseThrow(() -> new NoBillableTransportException(
+                        "This child has no active transport route yet."));
 
         Route route = pickupStop.getRoute();
         Driver driver = route.getDriver();
@@ -88,9 +88,8 @@ public class FeeCalculationService {
         // STEP 3 - the price this driver is charging right now.
         DriverPricing pricing = driverPricingRepository
                 .findByDriverIdAndIsActiveTrue(driver.getId())
-                .orElseThrow(() -> new PaymentException(
-                        "This driver has not set a price per kilometre yet.",
-                        HttpStatus.UNPROCESSABLE_CONTENT));
+                .orElseThrow(() -> new NoBillableTransportException(
+                        "This driver has not set a price per kilometre yet."));
 
         BigDecimal ratePerKm = pricing.getPricePerKm();
 
