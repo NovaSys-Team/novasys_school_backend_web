@@ -132,6 +132,7 @@ public class DriverVehicleService {
 
         String originalName = Optional.ofNullable(file.getOriginalFilename()).orElse("photo");
         String extension = extractExtension(originalName);
+        UploadRules.checkPhoto(file, extension);
         Path vehicleDir = photosRoot.resolve(String.valueOf(vehicle.getId()));
         Path target = vehicleDir.resolve(label + extension);
 
