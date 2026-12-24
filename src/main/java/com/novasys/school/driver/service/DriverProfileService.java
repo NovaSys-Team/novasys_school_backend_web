@@ -125,9 +125,9 @@ public class DriverProfileService {
             throw new DriverException("Could not store photo.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
 
-        String stored = target.toString();
-        driver.setPhotoUrl(stored);
-        return stored;
+        String webPath = "/uploads/driver-photos/" + driver.getId() + "/profile" + extension;
+        driver.setPhotoUrl(webPath);
+        return webPath;
     }
 
     private Driver getVerifiedDriver(Long userId) {
