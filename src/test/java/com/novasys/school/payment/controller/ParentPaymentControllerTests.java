@@ -7,9 +7,9 @@ import com.novasys.school.entity.User;
 import com.novasys.school.entity.Vehicle;
 import com.novasys.school.entity.enums.Role;
 import com.novasys.school.entity.enums.VerificationStatus;
-import com.novasys.school.payment.entity.DriverPricing;
+import com.novasys.school.driver.entity.DriverPricing;
 import com.novasys.school.payment.entity.PaymentInvoice;
-import com.novasys.school.payment.repository.DriverPricingRepository;
+import com.novasys.school.driver.repository.DriverPricingRepository;
 import com.novasys.school.payment.service.InvoiceService;
 import com.novasys.school.repository.DriverRepository;
 import com.novasys.school.repository.StudentRepository;
@@ -33,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.YearMonth;
 
 import static org.hamcrest.Matchers.is;
@@ -373,9 +372,7 @@ class ParentPaymentControllerTests {
 
         driverPricingRepository.saveAndFlush(DriverPricing.builder()
                 .driver(driver)
-                .pricePerKm(new BigDecimal("1200.00"))
-                .effectiveFrom(LocalDate.of(2026, 1, 1))
-                .isActive(true)
+                .pricePerKm(1200)
                 .build());
     }
 

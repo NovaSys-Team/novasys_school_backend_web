@@ -5,10 +5,10 @@ import com.novasys.school.entity.Student;
 import com.novasys.school.entity.User;
 import com.novasys.school.entity.enums.Role;
 import com.novasys.school.payment.dto.FeeBreakdown;
-import com.novasys.school.payment.entity.DriverPricing;
+import com.novasys.school.driver.entity.DriverPricing;
 import com.novasys.school.payment.entity.enums.TripOption;
 import com.novasys.school.payment.exception.PaymentException;
-import com.novasys.school.payment.repository.DriverPricingRepository;
+import com.novasys.school.driver.repository.DriverPricingRepository;
 import com.novasys.school.tracking.entity.Route;
 import com.novasys.school.tracking.entity.RouteStop;
 import com.novasys.school.tracking.entity.enums.StopType;
@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -128,7 +127,7 @@ class FeeCalculationServiceTests {
     @Test
     void aDriverWhoHasNotSetAPriceYetIsRefused() {
         givenActivePickupStopAtSchoolLatitude(SCHOOL_LAT_FOR_6_40_KM);
-        when(driverPricingRepository.findByDriverIdAndIsActiveTrue(DRIVER_ID))
+        when(driverPricingRepository.findByDriverId(DRIVER_ID))
                 .thenReturn(java.util.Optional.empty());
 
         assertThatThrownBy(() -> service.calculateFor(student(), TripOption.BOTH_TRIPS))
@@ -146,13 +145,11 @@ class FeeCalculationServiceTests {
     }
 
     private void givenDriverPrice(String pricePerKm) {
-        when(driverPricingRepository.findByDriverIdAndIsActiveTrue(DRIVER_ID))
+        when(driverPricingRepository.findByDriverId(DRIVER_ID))
                 .thenReturn(java.util.Optional.of(DriverPricing.builder()
                         .id(1L)
                         .driver(driver())
-                        .pricePerKm(new BigDecimal(pricePerKm))
-                        .effectiveFrom(LocalDate.of(2026, 10, 1))
-                        .isActive(true)
+                        .pricePerKm(new BigDecimal(pricePerKm).intValueExact())
                         .build()));
     }
 
