@@ -35,13 +35,34 @@ public class Driver {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(name = "license_number", nullable = false, unique = true, length = 64)
+    // License number is collected later during profile setup, not at verification.
+    @Column(name = "license_number", nullable = true, unique = true, length = 64)
     private String licenseNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "verification_status", nullable = false, length = 16)
     @Builder.Default
     private VerificationStatus verificationStatus = VerificationStatus.PENDING;
+
+    // --- Verification submission data (from D01) ---
+
+    @Column(name = "submitted_vehicle_type", length = 32)
+    private String submittedVehicleType;
+
+    @Column(name = "submitted_seat_capacity")
+    private Integer submittedSeatCapacity;
+
+    @Column(name = "review_note", length = 500)
+    private String reviewNote;
+
+    @Column(name = "reviewed_by", length = 160)
+    private String reviewedBy;
+
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
+    @Column(name = "reviewed_at")
+    private LocalDateTime reviewedAt;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
