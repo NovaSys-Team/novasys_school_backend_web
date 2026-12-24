@@ -64,6 +64,37 @@ public class Driver {
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 
+    // --- Profile data (from D01.5) ---
+
+    @Column(length = 20)
+    private String nic;
+
+    @Column(length = 255)
+    private String address;
+
+    @Column(name = "photo_url", length = 500)
+    private String photoUrl;
+
+    @Column(name = "bank_name", length = 100)
+    private String bankName;
+
+    @Column(name = "bank_branch", length = 100)
+    private String bankBranch;
+
+    @Column(name = "account_number", length = 50)
+    private String accountNumber;
+
+    @Column(name = "account_holder", length = 160)
+    private String accountHolder;
+
+    @Column(name = "profile_completed", nullable = false)
+    @Builder.Default
+    private boolean profileCompleted = false;
+
+    @Column(name = "setup_completed", nullable = false)
+    @Builder.Default
+    private boolean setupCompleted = false;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
