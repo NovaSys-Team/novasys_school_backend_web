@@ -69,7 +69,9 @@ public class DriverVerificationService {
         if (existing.isPresent()) {
             driver = existing.get();
             VerificationStatus status = driver.getVerificationStatus();
-            if (status == VerificationStatus.PENDING) {
+            // A draft is also stored as PENDING, so submittedAt is what says
+            // whether this driver has really submitted already.
+            if (status == VerificationStatus.PENDING && driver.getSubmittedAt() != null) {
                 throw new DriverException("Verification already submitted.", HttpStatus.CONFLICT);
             }
             if (status == VerificationStatus.VERIFIED) {
@@ -114,8 +116,10 @@ public class DriverVerificationService {
             throw new DriverException("File is required.", HttpStatus.BAD_REQUEST);
         }
 
-        Driver driver = driverRepository.findByUserId(userId)
-                .orElseThrow(() -> new DriverException("Submit verification first.", HttpStatus.NOT_FOUND));
+        // D01 asks for the documents before the driver submits, so the first
+        // upload starts the record. It stays a draft until submitVerification
+        // stamps submittedAt.
+        Driver driver = driverRepository.findByUserId(userId).orElseGet(() -> startDraft(userId));
 
         String originalName = Optional.ofNullable(file.getOriginalFilename()).orElse("upload");
         String extension = extractExtension(originalName);
@@ -157,8 +161,10 @@ public class DriverVerificationService {
     public VerificationStatusResponse getVerificationStatus(Long userId) {
         Optional<Driver> existing = driverRepository.findByUserId(userId);
         if (existing.isEmpty()) {
+            // Nothing started yet: the same draft state the app shows once the
+            // record exists but has not been submitted.
             return new VerificationStatusResponse(
-                    null, null, null, null, List.of(), null, null, null, null);
+                    null, "DRAFT", null, null, List.of(), null, null, null, null);
         }
         return toStatusResponse(existing.get());
     }
@@ -228,12 +234,39 @@ public class DriverVerificationService {
         return toStatusResponse(driver);
     }
 
+    /**
+     * Starts a driver record so documents can be stored before the driver
+     * submits. submittedAt stays null, which is what marks it a draft.
+     */
+    private Driver startDraft(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new DriverException("User not found.", HttpStatus.NOT_FOUND));
+        return driverRepository.save(Driver.builder()
+                .user(user)
+                .verificationStatus(VerificationStatus.PENDING)
+                .build());
+    }
+
+    /**
+     * The stored status is PENDING from the moment the record exists, but the
+     * app must not show "under review" until the driver has actually
+     * submitted. submittedAt separates the two. DRAFT is reported, never
+     * stored: adding it to the enum would break the drivers table's existing
+     * check constraint, which ddl-auto=update does not alter.
+     */
+    private static String statusFor(Driver driver) {
+        if (driver.getSubmittedAt() == null) {
+            return "DRAFT";
+        }
+        return driver.getVerificationStatus() != null ? driver.getVerificationStatus().name() : null;
+    }
+
     private VerificationStatusResponse toStatusResponse(Driver driver) {
         List<DriverDocument> docs = driverDocumentRepository.findByDriverId(driver.getId());
         List<DocumentInfo> infos = docs.stream().map(this::toDocumentInfo).toList();
         return new VerificationStatusResponse(
                 driver.getId(),
-                driver.getVerificationStatus() != null ? driver.getVerificationStatus().name() : null,
+                statusFor(driver),
                 driver.getSubmittedVehicleType(),
                 driver.getSubmittedSeatCapacity(),
                 infos,
