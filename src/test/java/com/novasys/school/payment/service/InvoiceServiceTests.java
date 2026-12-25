@@ -5,13 +5,15 @@ import com.novasys.school.entity.Student;
 import com.novasys.school.entity.User;
 import com.novasys.school.entity.enums.Role;
 import com.novasys.school.payment.dto.FeeBreakdown;
+import com.novasys.school.payment.dto.InvoiceLineResponse;
 import com.novasys.school.payment.entity.PaymentInvoice;
+import com.novasys.school.payment.entity.PaymentInvoiceLine;
 import com.novasys.school.payment.entity.enums.InvoiceStatus;
 import com.novasys.school.payment.entity.enums.TripOption;
 import com.novasys.school.payment.exception.NoBillableTransportException;
 import com.novasys.school.payment.exception.PaymentException;
 import com.novasys.school.payment.repository.PaymentInvoiceRepository;
-import com.novasys.school.payment.repository.PaymentStudentRepository;
+import com.novasys.school.repository.StudentRepository;
 import com.novasys.school.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -39,12 +41,12 @@ class InvoiceServiceTests {
     private static final LocalDate MONTH_START = LocalDate.of(2026, 10, 1);
 
     private final PaymentInvoiceRepository paymentInvoiceRepository = mock(PaymentInvoiceRepository.class);
-    private final PaymentStudentRepository paymentStudentRepository = mock(PaymentStudentRepository.class);
+    private final StudentRepository studentRepository = mock(StudentRepository.class);
     private final UserRepository userRepository = mock(UserRepository.class);
     private final FeeCalculationService feeCalculationService = mock(FeeCalculationService.class);
 
     private final InvoiceService service = new InvoiceService(
-            paymentInvoiceRepository, paymentStudentRepository, userRepository, feeCalculationService);
+            paymentInvoiceRepository, studentRepository, userRepository, feeCalculationService);
 
     // ---------- (a) two children, both with buses ----------
 
@@ -129,7 +131,7 @@ class InvoiceServiceTests {
 
         assertThat(invoice).isSameAs(alreadyThere);
         verify(paymentInvoiceRepository, never()).save(any(PaymentInvoice.class));
-        verify(paymentStudentRepository, never()).findByParentId(any());
+        verify(studentRepository, never()).findByParentId(any());
     }
 
     // ---------- (e) one child has a bus, one does not ----------
@@ -207,6 +209,114 @@ class InvoiceServiceTests {
                 .hasMessage("Parent account not found.");
     }
 
+    // ---------- (h) children the parent removed (soft delete) ----------
+
+    /**
+     * Vishmi's delete is a SOFT delete: the row stays and {@code active} becomes
+     * FALSE. Billing must respect that going forward, but must never rewrite the
+     * past. These three tests pin down all three halves of that rule.
+     */
+
+    @Test
+    void aChildTheParentRemovedIsNotBilledOnANewInvoice() {
+        Student sanuli = student(1L, "Sanuli");
+        Student kavin = removedStudent(2L, "Kavin");
+        givenParentExists();
+        givenNoInvoiceYet();
+        givenChildren(sanuli, kavin);
+        givenChildHasTransport(sanuli, "8500.00");
+        givenChildHasTransport(kavin, "8500.00");   // still has a bus - but was removed
+        givenSaveReturnsWhateverItIsGiven();
+
+        PaymentInvoice invoice = service.createMonthlyInvoice(PARENT_ID, BILLING_MONTH);
+
+        assertThat(invoice.getLines()).hasSize(1);
+        assertThat(invoice.getLines().getFirst().getStudent().getFullName()).isEqualTo("Sanuli");
+        assertThat(invoice.getTotalAmount()).isEqualByComparingTo("8500.00");
+
+        // The removed child is skipped before any pricing happens, so the fee
+        // calculator is never even asked about them.
+        verify(feeCalculationService, never()).calculateFor(eq(kavin), any(TripOption.class));
+    }
+
+    @Test
+    void aParentWhoseOnlyChildWasRemovedCannotBeInvoiced() {
+        Student kavin = removedStudent(2L, "Kavin");
+        givenParentExists();
+        givenNoInvoiceYet();
+        givenChildren(kavin);
+        givenChildHasTransport(kavin, "8500.00");
+
+        assertThatThrownBy(() -> service.createMonthlyInvoice(PARENT_ID, BILLING_MONTH))
+                .isInstanceOf(PaymentException.class)
+                .hasMessage("This parent has no children with active transport.");
+
+        verify(paymentInvoiceRepository, never()).save(any(PaymentInvoice.class));
+    }
+
+    @Test
+    void aChildWhoseActiveColumnIsNullIsStillBilled() {
+        // Rows written before the active column existed have NULL. NULL means the
+        // child is still on the service - it must NOT be read as "removed".
+        Student sanuli = student(1L, "Sanuli");
+        sanuli.setActive(null);
+        assertThat(sanuli.getActive()).isNull();
+
+        givenParentExists();
+        givenNoInvoiceYet();
+        givenChildren(sanuli);
+        givenChildHasTransport(sanuli, "8500.00");
+        givenSaveReturnsWhateverItIsGiven();
+
+        PaymentInvoice invoice = service.createMonthlyInvoice(PARENT_ID, BILLING_MONTH);
+
+        assertThat(invoice.getLines()).hasSize(1);
+        assertThat(invoice.getLines().getFirst().getStudent().getFullName()).isEqualTo("Sanuli");
+        assertThat(invoice.getTotalAmount()).isEqualByComparingTo("8500.00");
+    }
+
+    @Test
+    void anExistingInvoiceLineForARemovedChildIsUnchangedAndStillReadable() {
+        // An invoice raised in October, for a child the parent removed in November.
+        Student kavin = removedStudent(2L, "Kavin");
+        Driver ruwan = Driver.builder()
+                .id(22L)
+                .user(User.builder()
+                        .id(6L)
+                        .email("test.driver@example.com")
+                        .fullName("Ruwan Jayasinghe")
+                        .role(Role.DRIVER)
+                        .build())
+                .licenseNumber("TEST-LICENCE-1")
+                .build();
+
+        PaymentInvoiceLine line = PaymentInvoiceLine.builder()
+                .id(55L)
+                .student(kavin)
+                .driver(ruwan)
+                .tripOption(TripOption.BOTH_TRIPS)
+                .distanceKm(new BigDecimal("6.40"))
+                .ratePerKm(new BigDecimal("1200.00"))
+                .amount(new BigDecimal("8500.00"))
+                .build();
+
+        InvoiceLineResponse response = InvoiceLineResponse.from(line);
+
+        // The child still shows on the old invoice, with the rate copied at the
+        // time it was raised. Nothing is hidden and nothing fails to resolve.
+        assertThat(response.studentId()).isEqualTo(2L);
+        assertThat(response.studentName()).isEqualTo("Kavin");
+        assertThat(response.driverName()).isEqualTo("Ruwan Jayasinghe");
+        assertThat(response.tripOption()).isEqualTo(TripOption.BOTH_TRIPS);
+        assertThat(response.distanceKm()).isEqualByComparingTo("6.40");
+        assertThat(response.ratePerKm()).isEqualByComparingTo("1200.00");
+        assertThat(response.amount()).isEqualByComparingTo("8500.00");
+
+        // The stored line is untouched by the removal.
+        assertThat(line.getStudent().isOnService()).isFalse();
+        assertThat(line.getAmount()).isEqualByComparingTo("8500.00");
+    }
+
     // ---------- fixtures ----------
 
     private void givenParentExists() {
@@ -224,7 +334,7 @@ class InvoiceServiceTests {
     }
 
     private void givenChildren(Student... children) {
-        when(paymentStudentRepository.findByParentId(PARENT_ID)).thenReturn(List.of(children));
+        when(studentRepository.findByParentId(PARENT_ID)).thenReturn(List.of(children));
     }
 
     private void givenChildHasTransport(Student child, String amount) {
@@ -261,6 +371,13 @@ class InvoiceServiceTests {
                 .dropoffLongitude(79.8612)
                 .dropoffAddress("Test dropoff address")
                 .build();
+    }
+
+    /** A child the parent removed: same row, {@code active} set to FALSE. */
+    private static Student removedStudent(Long id, String fullName) {
+        Student child = student(id, fullName);
+        child.setActive(false);
+        return child;
     }
 
     private static Driver driver() {

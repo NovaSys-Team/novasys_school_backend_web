@@ -11,7 +11,7 @@ import com.novasys.school.payment.entity.enums.TripOption;
 import com.novasys.school.payment.exception.NoBillableTransportException;
 import com.novasys.school.payment.exception.PaymentException;
 import com.novasys.school.payment.repository.PaymentInvoiceRepository;
-import com.novasys.school.payment.repository.PaymentStudentRepository;
+import com.novasys.school.repository.StudentRepository;
 import com.novasys.school.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -51,16 +51,16 @@ public class InvoiceService {
     private static final int MONEY_SCALE = 2;
 
     private final PaymentInvoiceRepository paymentInvoiceRepository;
-    private final PaymentStudentRepository paymentStudentRepository;
+    private final StudentRepository studentRepository;
     private final UserRepository userRepository;
     private final FeeCalculationService feeCalculationService;
 
     public InvoiceService(PaymentInvoiceRepository paymentInvoiceRepository,
-                          PaymentStudentRepository paymentStudentRepository,
+                          StudentRepository studentRepository,
                           UserRepository userRepository,
                           FeeCalculationService feeCalculationService) {
         this.paymentInvoiceRepository = paymentInvoiceRepository;
-        this.paymentStudentRepository = paymentStudentRepository;
+        this.studentRepository = studentRepository;
         this.userRepository = userRepository;
         this.feeCalculationService = feeCalculationService;
     }
@@ -92,12 +92,21 @@ public class InvoiceService {
             return existing.get();
         }
 
-        // STEP 3 - the parent's children.
-        List<Student> children = paymentStudentRepository.findByParentId(parentId);
+        // STEP 3 - the parent's children. This list includes children the parent
+        //          has removed, so STEP 4 has to filter them out.
+        List<Student> children = studentRepository.findByParentId(parentId);
 
-        // STEP 4 - one line per child who actually has a bus.
+        // STEP 4 - one line per child who is still on the service AND has a bus.
         List<PaymentInvoiceLine> lines = new ArrayList<>();
         for (Student child : children) {
+
+            // A parent who removed a child must not be billed for that child
+            // again. isOnService() treats a NULL active column as still on the
+            // service, so children added before that column existed keep billing.
+            if (!child.isOnService()) {
+                continue;
+            }
+
             FeeBreakdown breakdown;
             try {
                 breakdown = feeCalculationService.calculateFor(child,
