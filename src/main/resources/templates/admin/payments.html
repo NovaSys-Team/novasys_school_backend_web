@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' · NovaSys'">Payments · NovaSys</title>
+    <link rel="stylesheet" th:href="@{/css/admin-shell.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-payments.css}">
+</head>
+<body>
+<div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}">
+<main class="admin-content" th:fragment="pageContent" th:with="k=${payments.overview}">
+    <div class="payment-cards">
+        <section class="panel">
+            <h2 th:text="|Invoiced · ${payments.monthName()}|"></h2>
+            <strong th:text="${payments.money(k.invoicedTotal)}"></strong>
+            <span th:text="|${k.invoicedCount} invoices|"></span>
+        </section>
+        <section class="panel">
+            <h2>Collected</h2>
+            <strong class="tone-text--teal" th:text="${payments.money(k.collectedTotal)}"></strong>
+            <progress aria-label="Collected" max="100" th:value="${k.collectedPercent}"></progress>
+            <span th:text="|${k.collectedPercent}% of invoiced|"></span>
+        </section>
+        <section class="panel">
+            <h2>Overdue</h2>
+            <strong class="tone-text--danger" th:text="${payments.money(k.overdueTotal)}"></strong>
+            <span th:text="|${k.overdueCount} invoices · reminders sent|"></span>
+        </section>
+        <section class="panel">
+            <h2 th:text="|To settle ${payments.date(k.settlementDate)}|"></h2>
+            <strong th:text="${payments.money(k.toSettleTotal)}"></strong>
+            <span th:text="|${k.settleDriverCount} drivers · after 5% fee|"></span>
+        </section>
+    </div>
+
+    <section class="panel payment-panel">
+        <div class="panel-heading">
+            <div class="payment-tabs" role="group" aria-label="Payments">
+                <button type="button" aria-controls="invoices" aria-pressed="true">Parent invoices</button>
+                <button type="button" aria-controls="settlements" aria-pressed="false">Driver settlements</button>
+            </div>
+            <form id="payment-filters" method="get" th:action="@{/admin/payments}">
+                <input type="search" name="query" th:value="${param.query == null ? null : param.query[0]}" placeholder="Invoice · Parent" aria-label="Invoice · Parent">
+                <select name="status" aria-label="Status">
+                    <option value="">Status</option>
+                    <option th:each="state : ${payments.statuses()}" th:value="${state}" th:text="${state}"
+                            th:selected="${param.status != null and param.status[0] == state.name()}"></option>
+                </select>
+                <input type="month" name="month" required th:value="${payments.month.toString()}" aria-label="Period">
+                <button type="submit" aria-label="Invoice · Parent" hidden></button>
+            </form>
+        </div>
+        <div id="invoices" class="payment-scroll">
+            <table>
+                <thead><tr>
+                    <th>Invoice</th><th>Parent · student</th><th>Driver</th><th>Amount</th>
+                    <th>Due</th><th>Status</th><th>Action</th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="row : ${payments.invoices}" th:with="state=${row.status.name()}">
+                    <td><strong th:text="${row.invoiceNo}"></strong></td>
+                    <td><strong th:text="${row.parentName}"></strong><span th:if="${!row.studentNames.isEmpty()}" th:text="| · ${row.studentNames}|"></span></td>
+                    <td th:text="${row.driverNames}"></td>
+                    <td th:text="${payments.money(row.totalAmount)}"></td>
+                    <td th:text="${payments.date(row.dueDate)}"></td>
+                    <td><span class="payment-pill" th:classappend="|tone--${row.tone()}|" th:text="${state}"></span></td>
+                    <td>
+                        <button disabled th:if="${state == 'PENDING' or state == 'OVERDUE'}">Send reminder</button>
+                        <button disabled th:if="${state == 'OVERDUE'}">Call parent</button>
+                        <button disabled th:if="${state == 'PAID'}">Receipt</button>
+                        <button disabled th:if="${state == 'PARTIAL'}">View</button>
+                        <button disabled th:if="${state == 'FAILED'}">Retry link</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="settlements" class="payment-scroll" hidden>
+            <p>Only confirmed parent payments are included. A driver is not 'paid' until the bank confirms the payout.</p>
+            <table>
+                <thead><tr>
+                    <th>Driver</th><th>Period</th><th>Collected</th><th>Fee 5%</th>
+                    <th>Net payable</th><th>Status</th><th aria-label="Action"></th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="row : ${payments.settlements}" th:with="state=${row.status.name()}">
+                    <td><strong th:text="${row.driverName}"></strong></td>
+                    <td th:text="|${payments.monthName()} ${row.settlementMonth.year}|"></td>
+                    <td th:text="${payments.money(row.grossEarnings)}"></td>
+                    <td th:text="${payments.money(row.feeAmount)}"></td>
+                    <td><strong th:text="${payments.money(row.netAmount)}"></strong></td>
+                    <td><span class="payment-pill" th:classappend="|tone--${row.tone()}|"
+                              th:text="${state == 'FAILED' ? 'PAYOUT FAILED' : state}"></span></td>
+                    <td>
+                        <form th:if="${state == 'DRAFT'}" method="post"
+                              th:action="@{/admin/payments/settlements/{code}/approve(code=${row.settlementCode})}">
+                            <button type="submit">Approve</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</div>
+<script th:src="@{/js/admin-shell.js}"></script>
+<script th:src="@{/js/admin-payments.js}"></script>
+</body>
+</html>
