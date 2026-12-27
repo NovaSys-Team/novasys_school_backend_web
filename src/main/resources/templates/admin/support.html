@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' · NovaSys'">Support · NovaSys</title>
+    <link rel="stylesheet" th:href="@{/css/admin-shell.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-support.css}">
+</head>
+<body>
+<div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}">
+<main class="admin-content" th:fragment="pageContent">
+    <section class="panel support-panel">
+        <div class="panel-heading">
+            <h2 th:text="|${support.openCount} open · ${support.tickets.size()} shown|"></h2>
+            <form id="support-filters" method="get" th:action="@{/admin/support}">
+                <select name="status" aria-label="Status">
+                    <option value="">Any status</option>
+                    <option th:each="state : ${support.statuses()}" th:value="${state}" th:text="${state}"
+                            th:selected="${support.status != null and support.status == state}"></option>
+                </select>
+                <select name="role" aria-label="Raised by">
+                    <option value="">Parent and driver</option>
+                    <option th:each="who : ${support.roles()}" th:value="${who}" th:text="${who}"
+                            th:selected="${support.role != null and support.role == who}"></option>
+                </select>
+                <button type="submit">Filter</button>
+            </form>
+        </div>
+        <div class="support-scroll">
+            <p th:if="${support.tickets.isEmpty()}">No tickets match this filter.</p>
+            <table th:unless="${support.tickets.isEmpty()}">
+                <thead><tr>
+                    <th>Ticket</th><th>Raised by</th><th>Kind · about</th><th>Subject</th>
+                    <th>Opened</th><th>Status</th><th aria-label="Action"></th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="row : ${support.tickets}">
+                    <td><strong th:text="${row.ticketNo}"></strong></td>
+                    <td><strong th:text="${row.raisedByName}"></strong><span th:text="| · ${row.raisedByRole}|"></span></td>
+                    <td th:text="${row.about.isEmpty()} ? ${row.kind} : |${row.kind} · ${row.about}|"></td>
+                    <td th:text="${row.subject}"></td>
+                    <td th:text="${support.date(row.createdAt)}"></td>
+                    <td><span class="support-pill" th:classappend="|tone--${row.tone()}|" th:text="${row.status}"></span></td>
+                    <td><a class="support-open" th:href="@{/admin/support/{id}(id=${row.id})}">Open</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</div>
+<script th:src="@{/js/admin-shell.js}"></script>
+</body>
+</html>
