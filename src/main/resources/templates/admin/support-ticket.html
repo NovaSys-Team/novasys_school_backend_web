@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${ticket.ticketNo} + ' · NovaSys'">Support · NovaSys</title>
+    <link rel="stylesheet" th:href="@{/css/admin-shell.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-support.css}">
+</head>
+<body>
+<div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}">
+<main class="admin-content" th:fragment="pageContent">
+    <p class="support-back"><a th:href="@{/admin/support}">&larr; All tickets</a></p>
+    <p class="support-error" th:if="${error}" th:text="${error}"></p>
+
+    <section class="panel support-detail">
+        <div class="panel-heading">
+            <h2 th:text="|${ticket.ticketNo} · ${ticket.subject}|"></h2>
+            <span class="support-pill" th:classappend="|tone--${ticket.tone()}|" th:text="${ticket.status}"></span>
+        </div>
+        <dl class="support-facts">
+            <div><dt>Raised by</dt><dd th:text="|${ticket.raisedByName} (${ticket.raisedByRole})|"></dd></div>
+            <div><dt>Email</dt><dd th:text="${ticket.raisedByEmail}"></dd></div>
+            <div><dt>Kind</dt><dd th:text="${ticket.kind}"></dd></div>
+            <div th:if="${!ticket.about.isEmpty()}"><dt>About</dt><dd th:text="${ticket.about}"></dd></div>
+            <div th:if="${ticket.studentName}"><dt>Child</dt><dd th:text="${ticket.studentName}"></dd></div>
+            <div th:if="${ticket.serviceType}"><dt>Change asked for</dt><dd th:text="${ticket.serviceType}"></dd></div>
+            <div th:if="${ticket.reference}"><dt>Reference</dt><dd th:text="${ticket.reference}"></dd></div>
+            <div th:if="${ticket.attachmentName}"><dt>Attachment</dt><dd th:text="${ticket.attachmentName}"></dd></div>
+            <div><dt>Opened</dt><dd th:text="${ticket.date(ticket.createdAt)}"></dd></div>
+        </dl>
+        <p class="support-description" th:text="${ticket.description}"></p>
+        <p class="support-description" th:if="${ticket.reason}" th:text="|Reason: ${ticket.reason}|"></p>
+    </section>
+
+    <section class="panel support-timeline">
+        <div class="panel-heading"><h2>Timeline</h2></div>
+        <ol>
+            <li th:each="line : ${ticket.messages}" th:classappend="|support-from--${line.senderRole}|">
+                <p class="support-meta">
+                    <strong th:text="${line.senderName}"></strong>
+                    <span th:text="| · ${line.senderRole} · ${ticket.date(line.sentAt)}|"></span>
+                    <span class="support-pill" th:if="${line.status}"
+                          th:classappend="|tone--${line.tone()}|" th:text="${line.status}"></span>
+                </p>
+                <p th:text="${line.text}"></p>
+            </li>
+        </ol>
+    </section>
+
+    <section class="panel support-actions">
+        <form method="post" th:action="@{/admin/support/{id}/reply(id=${ticket.id})}">
+            <label th:for="'reply-' + ${ticket.id}">Reply to this ticket</label>
+            <textarea th:id="'reply-' + ${ticket.id}" name="text" rows="3" maxlength="2000" required
+                      placeholder="Write a reply"></textarea>
+            <button type="submit">Send reply</button>
+        </form>
+        <form method="post" th:action="@{/admin/support/{id}/status(id=${ticket.id})}">
+            <label th:for="'status-' + ${ticket.id}">Change status</label>
+            <select th:id="'status-' + ${ticket.id}" name="status" aria-label="New status">
+                <option th:each="state : ${ticket.statuses()}" th:value="${state}" th:text="${state}"
+                        th:selected="${state == ticket.status}"></option>
+            </select>
+            <input type="text" name="note" maxlength="2000" placeholder="Note (optional)">
+            <button type="submit">Update status</button>
+        </form>
+    </section>
+</main>
+</div>
+<script th:src="@{/js/admin-shell.js}"></script>
+</body>
+</html>
