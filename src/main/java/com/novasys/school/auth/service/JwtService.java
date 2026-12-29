@@ -25,12 +25,20 @@ import java.util.Optional;
  * NOVASYS_JWT_SECRET) and must be at least 32 bytes. When it is not set, a random secret is
  * generated at startup, so every token stops working when the application restarts.
  * The secret is never logged.
+ *
+ * <p>How long a token lasts comes from novasys.jwt.access-token-lifetime (default 24 hours).
+ * This token is checked by its signature alone: nothing is looked up, so it cannot be withdrawn
+ * before it expires. Signing out revokes the refresh token instead
+ * (see {@link RefreshTokenService}), which means a token already issued keeps working for the
+ * rest of its lifetime. Shortening the lifetime shortens that window, at the cost of a refresh
+ * call for every parent that often.
  */
 @Slf4j
 @Service
 public class JwtService {
 
-    public static final Duration TOKEN_LIFETIME = Duration.ofHours(24);
+    /** Used when novasys.jwt.access-token-lifetime is not set. */
+    public static final Duration DEFAULT_TOKEN_LIFETIME = Duration.ofHours(24);
     public static final String CLAIM_EMAIL = "email";
     public static final String CLAIM_ROLE = "role";
 
@@ -38,8 +46,11 @@ public class JwtService {
 
     private final SecretKey signingKey;
     private final JwtParser parser;
+    private final Duration tokenLifetime;
 
-    public JwtService(@Value("${novasys.jwt.secret:}") String secret) {
+    public JwtService(@Value("${novasys.jwt.secret:}") String secret,
+                      @Value("${novasys.jwt.access-token-lifetime:24h}") Duration tokenLifetime) {
+        this.tokenLifetime = tokenLifetime;
         if (secret == null || secret.isBlank()) {
             this.signingKey = Jwts.SIG.HS256.key().build();
             log.warn("NOVASYS_JWT_SECRET is not set: using a random JWT secret for this run only. "
@@ -57,10 +68,16 @@ public class JwtService {
         this.parser = Jwts.parser().verifyWith(signingKey).build();
     }
 
-    /** Signs a token for this user: subject = user id, plus email and role claims, valid for 24 hours. */
+
+    /** How long a freshly signed token lasts. */
+    public Duration tokenLifetime() {
+        return tokenLifetime;
+    }
+
+    /** Signs a token for this user: subject = user id, plus email and role claims. */
     public IssuedToken createToken(User user) {
         Instant issuedAt = Instant.now();
-        Instant expiresAt = issuedAt.plus(TOKEN_LIFETIME);
+        Instant expiresAt = issuedAt.plus(tokenLifetime);
         String token = Jwts.builder()
                 .subject(String.valueOf(user.getId()))
                 .claim(CLAIM_EMAIL, user.getEmail())
