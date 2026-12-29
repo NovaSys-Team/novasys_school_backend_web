@@ -21,16 +21,25 @@ public class LoginResponse {
     private String tokenType;
     /** When the token stops working, in UTC. */
     private Instant expiresAt;
+    /**
+     * Sent to POST /api/auth/refresh for a new access token, and to POST /api/auth/logout to sign
+     * this device out. It changes every time it is used, so the app must save the newest one.
+     */
+    private String refreshToken;
+    /** When the refresh token stops working, in UTC. After this the parent must sign in again. */
+    private Instant refreshExpiresAt;
     private Long id;
     private String fullName;
     private String email;
     private Role role;
 
-    public static LoginResponse of(IssuedToken issued, User user) {
+    public static LoginResponse of(IssuedToken issued, IssuedToken refresh, User user) {
         return LoginResponse.builder()
                 .token(issued.token())
                 .tokenType("Bearer")
                 .expiresAt(issued.expiresAt())
+                .refreshToken(refresh.token())
+                .refreshExpiresAt(refresh.expiresAt())
                 .id(user.getId())
                 .fullName(user.getFullName())
                 .email(user.getEmail())

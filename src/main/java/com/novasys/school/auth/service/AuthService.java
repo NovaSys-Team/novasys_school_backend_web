@@ -6,8 +6,11 @@ import com.novasys.school.auth.dto.GoogleSignInResult;
 import com.novasys.school.auth.dto.IssuedToken;
 import com.novasys.school.auth.dto.LoginRequest;
 import com.novasys.school.auth.dto.LoginResponse;
+import com.novasys.school.auth.dto.LogoutRequest;
+import com.novasys.school.auth.dto.RefreshRequest;
 import com.novasys.school.auth.dto.RegisterRequest;
 import com.novasys.school.auth.dto.RegisterResponse;
+import com.novasys.school.auth.dto.TokenPair;
 import com.novasys.school.auth.exception.AuthException;
 import com.novasys.school.auth.service.GoogleIdTokenChecker.GoogleIdentity;
 import com.novasys.school.entity.User;
@@ -44,6 +47,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
     private final GoogleIdTokenChecker googleIdTokenChecker;
     private final EmailVerificationService emailVerificationService;
     private final SecureRandom random = new SecureRandom();
@@ -54,11 +58,13 @@ public class AuthService {
     private final String unknownUserHash;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       RefreshTokenService refreshTokenService,
                        GoogleIdTokenChecker googleIdTokenChecker,
                        EmailVerificationService emailVerificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
         this.googleIdTokenChecker = googleIdTokenChecker;
         this.emailVerificationService = emailVerificationService;
         this.unknownUserHash = passwordEncoder.encode(UUID.randomUUID().toString());
@@ -68,8 +74,10 @@ public class AuthService {
      * Logs a PARENT or DRIVER in and returns a signed token. An unknown email and a wrong password
      * get the same 401 answer. Admins are refused (403) only after a correct password, so this
      * endpoint never tells a stranger that an email belongs to an admin.
+     *
+     * <p>Not readOnly: a successful login also stores a refresh token row for this device.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponse login(LoginRequest request) {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         Optional<User> found = userRepository.findByEmailIgnoreCase(email);
@@ -89,8 +97,9 @@ public class AuthService {
         }
 
         IssuedToken issued = jwtService.createToken(user);
+        IssuedToken refresh = refreshTokenService.issue(user);
         log.info("Issued login token for {} account with id {}.", user.getRole(), user.getId());
-        return LoginResponse.of(issued, user);
+        return LoginResponse.of(issued, refresh, user);
     }
 
     /**
@@ -163,8 +172,9 @@ public class AuthService {
             // Google has just proved this person owns the email.
             user.setEmailVerified(true);
             IssuedToken issued = jwtService.createToken(user);
+            IssuedToken refresh = refreshTokenService.issue(user);
             log.info("Google sign-in for {} account with id {}.", user.getRole(), user.getId());
-            return new GoogleSignInResult.SignedIn(LoginResponse.of(issued, user));
+            return new GoogleSignInResult.SignedIn(LoginResponse.of(issued, refresh, user));
         }
 
         String fullName = nameForNewAccount(google);
@@ -192,8 +202,45 @@ public class AuthService {
         }
 
         IssuedToken issued = jwtService.createToken(saved);
+        IssuedToken refresh = refreshTokenService.issue(saved);
         log.info("Registered new {} account with id {} using Google sign-in.", saved.getRole(), saved.getId());
-        return new GoogleSignInResult.Registered(LoginResponse.of(issued, saved));
+        return new GoogleSignInResult.Registered(LoginResponse.of(issued, refresh, saved));
+    }
+
+    /**
+     * Exchanges a refresh token for a new access token and the next refresh token. The old refresh
+     * token stops working here, so the app must save both new values together.
+     *
+     * <p>Refused with 401 "Please sign in again." when the token is unknown, expired or already
+     * revoked. An account that has become an ADMIN since it signed in is refused as well and its
+     * tokens are revoked: admins belong on the admin web page, never in the app.
+     *
+     * <p>noRollbackFor for the same reason as {@link RefreshTokenService#rotate}: the revoking
+     * below, and the one that method does when it finds a token used twice, must survive the 401
+     * or 403 that reports them. A rolled-back revoke would leave every token working.
+     */
+    @Transactional(noRollbackFor = AuthException.class)
+    public TokenPair refresh(RefreshRequest request) {
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(request.getRefreshToken().trim());
+        if (rotation.user().getRole() == Role.ADMIN) {
+            refreshTokenService.revokeAllFor(rotation.user());
+            throw new AuthException(ADMIN_USE_WEB_SIGN_IN, HttpStatus.FORBIDDEN);
+        }
+        IssuedToken issued = jwtService.createToken(rotation.user());
+        return TokenPair.of(issued, rotation.refreshToken());
+    }
+
+    /**
+     * Signs this one device out by revoking its refresh token. Other devices stay signed in.
+     * An unknown or already-revoked token is accepted quietly, so logout always succeeds and
+     * never reveals whether the token existed.
+     *
+     * <p>The access token already issued is not withdrawn: nothing is looked up when it is
+     * checked, so it keeps working until it expires. See {@link JwtService}.
+     */
+    @Transactional
+    public void logout(LogoutRequest request) {
+        refreshTokenService.revoke(request.getRefreshToken().trim());
     }
 
     /**

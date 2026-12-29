@@ -20,7 +20,7 @@ class JwtServiceTests {
     /** A made-up value used only by these tests. */
     private static final String TEST_SECRET = "made-up-test-secret-0123456789-abcdefghij";
 
-    private final JwtService jwtService = new JwtService(TEST_SECRET);
+    private final JwtService jwtService = new JwtService(TEST_SECRET, JwtService.DEFAULT_TOKEN_LIFETIME);
 
     @Test
     void aCreatedTokenValidatesAndHoldsTheUsersIdEmailAndRole() {
@@ -33,6 +33,20 @@ class JwtServiceTests {
         assertThat(claims.get(JwtService.CLAIM_ROLE, String.class)).isEqualTo("PARENT");
         assertThat(issued.expiresAt()).isCloseTo(before.plus(Duration.ofHours(24)), within(Duration.ofMinutes(1)));
         assertThat(claims.getExpiration().toInstant()).isCloseTo(issued.expiresAt(), within(Duration.ofSeconds(1)));
+    }
+
+    @Test
+    void theTokenLifetimeComesFromTheSettingAndDefaultsToTwentyFourHours() {
+        assertThat(jwtService.tokenLifetime()).isEqualTo(Duration.ofHours(24));
+        assertThat(JwtService.DEFAULT_TOKEN_LIFETIME).isEqualTo(Duration.ofHours(24));
+
+        JwtService shortLived = new JwtService(TEST_SECRET, Duration.ofMinutes(15));
+        Instant before = Instant.now();
+
+        IssuedToken issued = shortLived.createToken(parent(7L));
+
+        assertThat(issued.expiresAt()).isCloseTo(before.plus(Duration.ofMinutes(15)), within(Duration.ofSeconds(5)));
+        assertThat(shortLived.validateToken(issued.token())).isPresent();
     }
 
     @Test
@@ -52,7 +66,8 @@ class JwtServiceTests {
 
     @Test
     void aTokenSignedWithAnotherSecretIsRejected() {
-        JwtService otherServer = new JwtService("another-made-up-test-secret-9876543210-xyz");
+        JwtService otherServer = new JwtService("another-made-up-test-secret-9876543210-xyz",
+                JwtService.DEFAULT_TOKEN_LIFETIME);
         String token = otherServer.createToken(parent(7L)).token();
 
         assertThat(jwtService.validateToken(token)).isEmpty();
@@ -67,15 +82,15 @@ class JwtServiceTests {
 
     @Test
     void aSecretShorterThan32BytesIsRefused() {
-        assertThatThrownBy(() -> new JwtService("too-short-secret"))
+        assertThatThrownBy(() -> new JwtService("too-short-secret", JwtService.DEFAULT_TOKEN_LIFETIME))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("at least 32 bytes");
     }
 
     @Test
     void withoutASecretARandomOneIsUsed() {
-        JwtService first = new JwtService("");
-        JwtService second = new JwtService("");
+        JwtService first = new JwtService("", JwtService.DEFAULT_TOKEN_LIFETIME);
+        JwtService second = new JwtService("", JwtService.DEFAULT_TOKEN_LIFETIME);
         String token = first.createToken(parent(7L)).token();
 
         assertThat(first.validateToken(token)).isPresent();
