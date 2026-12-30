@@ -22,8 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Browsers may call /api/auth/** and /api/parent/** from local Flutter web (http://localhost:* and
- * http://127.0.0.1:*). Other websites are refused, and tracking, admin and WebSocket CORS behaviour
+ * Browsers may call /api/auth/**, /api/parent/** and /api/tracking/** from local Flutter web (http://localhost:* and
+ * http://127.0.0.1:*). Other websites are refused, and admin and WebSocket CORS behaviour
  * is unchanged.
  */
 @SpringBootTest
@@ -94,13 +94,14 @@ class ApiCorsTests {
     // ---------- everything else: unchanged ----------
 
     @Test
-    void trackingGetsNoCorsHeaders() throws Exception {
-        preflight("/api/tracking/geofences/route/1", FLUTTER_WEB, "GET", "content-type")
-                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
-
-        mockMvc.perform(get("/api/tracking/geofences/route/1").header(HttpHeaders.ORIGIN, FLUTTER_WEB))
+    void trackingAnswersLocalFlutterWebButStillNeedsALogin() throws Exception {
+        preflight("/api/tracking/trips/1/location/latest", FLUTTER_WEB, "GET", "authorization")
                 .andExpect(status().isOk())
-                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FLUTTER_WEB));
+
+        mockMvc.perform(get("/api/tracking/trips/1/location/latest").header(HttpHeaders.ORIGIN, FLUTTER_WEB))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FLUTTER_WEB));
     }
 
     @Test

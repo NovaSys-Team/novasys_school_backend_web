@@ -8,15 +8,9 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Temporary open security configuration for the tracking module.
- *
- * <p>Everything is permitted today so the team can integrate without
- * fighting auto-generated passwords. This will be replaced with:
- * <ul>
- *   <li>JWT authentication (bearer tokens for mobile + admin web)</li>
- *   <li>Role-based access: PARENT, DRIVER, ADMIN</li>
- *   <li>Trip- and child-ownership checks at the service layer</li>
- * </ul>
+ * The open chain for everything the admin, parent, driver and tracking chains do not handle:
+ * sign-in (/api/auth), the public pages and the WebSocket handshake (/ws). The WebSocket itself
+ * checks the login token when a client connects: see TrackingChannelInterceptor.
  *
  * <p>Design notes:
  * <ul>

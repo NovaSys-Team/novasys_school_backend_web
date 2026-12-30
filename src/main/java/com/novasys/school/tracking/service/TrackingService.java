@@ -50,18 +50,18 @@ public class TrackingService {
         this.geofenceService = geofenceService;
     }
 
+    /** Saves one GPS sample. The driver id comes from the login token, never from the request body. */
     @Transactional
-    public GPSLocation receiveGPSUpdate(GPSLocationDTO dto) {
-        log.info("GPS update received — trip={}, driver={}, lat={}, lng={}",
-                dto.getTripId(), dto.getDriverId(), dto.getLatitude(), dto.getLongitude());
+    public GPSLocation receiveGPSUpdate(Long driverId, GPSLocationDTO dto) {
+        log.debug("GPS update received — trip={}, driver={}", dto.getTripId(), driverId);
 
         Trip trip = tripRepository.findById(dto.getTripId())
                 .orElseThrow(() -> new TrackingException(
                         "Trip not found: " + dto.getTripId(), HttpStatus.NOT_FOUND));
 
-        if (!trip.getDriver().getId().equals(dto.getDriverId())) {
+        if (!trip.getDriver().getId().equals(driverId)) {
             throw new TrackingException(
-                    "Driver " + dto.getDriverId() + " does not own trip " + dto.getTripId(),
+                    "You do not have access to this trip.",
                     HttpStatus.FORBIDDEN);
         }
 

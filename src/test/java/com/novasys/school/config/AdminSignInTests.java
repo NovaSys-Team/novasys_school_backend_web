@@ -146,14 +146,14 @@ class AdminSignInTests {
     }
 
     @Test
-    void pagesOutsideAdminStayOpen() throws Exception {
+    void pagesOutsideAdminDoNotUseTheAdminSignIn() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk());
 
         mockMvc.perform(post("/api/tracking/location")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isUnauthorized());
     }
 
     private void save(String email, Role role) {
