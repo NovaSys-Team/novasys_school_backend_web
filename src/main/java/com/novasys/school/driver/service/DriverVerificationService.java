@@ -26,11 +26,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class DriverVerificationService {
@@ -38,6 +38,9 @@ public class DriverVerificationService {
     private static final Logger log = LoggerFactory.getLogger(DriverVerificationService.class);
 
     private static final Set<String> ALLOWED_VEHICLE_TYPES = Set.of("SCHOOL_VAN", "MINI_BUS", "BUS");
+
+    /** Folder under the uploads root, and the prefix stored in stored_path. */
+    private static final String DOCUMENTS_FOLDER = "driver-documents";
 
     private final DriverRepository driverRepository;
     private final DriverDocumentRepository driverDocumentRepository;
@@ -80,20 +83,23 @@ public class DriverVerificationService {
             if (status == VerificationStatus.SUSPENDED) {
                 throw new DriverException("Account is suspended.", HttpStatus.CONFLICT);
             }
-            // REJECTED: allow resubmission. Reset rejected docs to PENDING and clear review fields.
+            // REJECTED: resubmission is allowed, but only once the rejected
+            // documents have actually been replaced. Flipping them back to
+            // PENDING here would have sent the admin the same file they just
+            // turned down, with the reason wiped.
             List<DriverDocument> docs = driverDocumentRepository.findByDriverId(driver.getId());
-            for (DriverDocument doc : docs) {
-                if (doc.getDocumentStatus() == DocumentStatus.REJECTED) {
-                    doc.setDocumentStatus(DocumentStatus.PENDING);
-                    doc.setRejectionNote(null);
-                }
+            boolean stillRejected = docs.stream()
+                    .anyMatch(doc -> doc.getDocumentStatus() == DocumentStatus.REJECTED);
+            if (stillRejected) {
+                throw new DriverException(
+                        "Please re-upload the rejected documents first.", HttpStatus.BAD_REQUEST);
             }
             driver.setSubmittedVehicleType(vehicleType);
             driver.setSubmittedSeatCapacity(request.seatCapacity());
             driver.setVerificationStatus(VerificationStatus.PENDING);
-            driver.setReviewNote(null);
-            driver.setReviewedBy(null);
-            driver.setReviewedAt(null);
+            // reviewNote, reviewedBy and reviewedAt are kept: they record the
+            // review that did happen, and the app shows them only while the
+            // driver is still REJECTED.
             driver.setSubmittedAt(LocalDateTime.now());
         } else {
             driver = Driver.builder()
@@ -121,35 +127,41 @@ public class DriverVerificationService {
         // stamps submittedAt.
         Driver driver = driverRepository.findByUserId(userId).orElseGet(() -> startDraft(userId));
 
+        Optional<DriverDocument> existing =
+                driverDocumentRepository.findByDriverIdAndDocumentType(driver.getId(), type);
+        checkUploadAllowed(driver, existing.orElse(null));
+
         String originalName = Optional.ofNullable(file.getOriginalFilename()).orElse("upload");
         String extension = extractExtension(originalName);
         UploadRules.checkDocument(file, extension);
         Path driverDir = uploadsRoot.resolve(String.valueOf(driver.getId()));
-        Path target = driverDir.resolve(type.name() + extension);
+        // A random name, so a document cannot be found by guessing the driver
+        // id and the type, and a new one never overwrites the file the admin
+        // reviewed: the previous version stays on disk as history.
+        Path target = driverDir.resolve(UUID.randomUUID() + extension);
 
         try {
             Files.createDirectories(driverDir);
             try (var in = file.getInputStream()) {
-                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(in, target);
             }
         } catch (IOException e) {
             log.error("Failed to store document for driver {} type {}", driver.getId(), type, e);
             throw new DriverException("Could not store file.", HttpStatus.INTERNAL_SERVER_ERROR);
         }
 
-        DriverDocument doc = driverDocumentRepository
-                .findByDriverIdAndDocumentType(driver.getId(), type)
-                .orElseGet(() -> DriverDocument.builder()
-                        .driver(driver)
-                        .documentType(type)
-                        .documentStatus(DocumentStatus.PENDING)
-                        .build());
+        DriverDocument doc = existing.orElseGet(() -> DriverDocument.builder()
+                .driver(driver)
+                .documentType(type)
+                .documentStatus(DocumentStatus.PENDING)
+                .build());
 
-        // Replacing a previously rejected file resets it to PENDING for admin re-review.
+        // Replacing a rejected file puts it back in the queue. The rejection
+        // note is kept: it is the record of why the admin turned it down, and
+        // the app shows it only while the status is still REJECTED.
         doc.setDocumentStatus(DocumentStatus.PENDING);
-        doc.setRejectionNote(null);
         doc.setOriginalFileName(originalName);
-        doc.setStoredPath("/uploads/driver-documents/" + driver.getId() + "/" + type.name() + extension);
+        doc.setStoredPath(DOCUMENTS_FOLDER + "/" + driver.getId() + "/" + target.getFileName());
         doc.setFileSize(file.getSize());
         doc.setContentType(file.getContentType());
         doc = driverDocumentRepository.save(doc);
@@ -233,6 +245,68 @@ public class DriverVerificationService {
 
         return toStatusResponse(driver);
     }
+
+    /**
+     * Who may replace a document, and when.
+     *
+     * <p>A draft driver is still filling the form, so anything goes. Once they
+     * have submitted, the set the admin is looking at must not change under
+     * them. After a rejection only the documents the admin actually rejected
+     * may be replaced; the approved ones stay as they are.
+     */
+    private void checkUploadAllowed(Driver driver, DriverDocument existing) {
+        VerificationStatus status = driver.getVerificationStatus();
+        if (status == VerificationStatus.VERIFIED) {
+            throw new DriverException(
+                    "Your documents are approved and cannot be changed.", HttpStatus.CONFLICT);
+        }
+        if (status == VerificationStatus.SUSPENDED) {
+            throw new DriverException("Account is suspended.", HttpStatus.CONFLICT);
+        }
+        if (status == VerificationStatus.REJECTED) {
+            if (existing != null && existing.getDocumentStatus() == DocumentStatus.APPROVED) {
+                throw new DriverException(
+                        "This document is already approved.", HttpStatus.CONFLICT);
+            }
+            return;
+        }
+        // PENDING: a draft until submittedAt is stamped, under review after.
+        if (driver.getSubmittedAt() != null) {
+            throw new DriverException(
+                    "Your documents are under review and cannot be changed.",
+                    HttpStatus.CONFLICT);
+        }
+    }
+
+    /**
+     * Reads one of the signed-in driver's own documents. The driver is looked
+     * up from the token's user id rather than taken from the request, so one
+     * driver cannot ask for another's file.
+     */
+    @Transactional(readOnly = true)
+    public StoredDocument readOwnDocument(Long userId, DocumentType type) {
+        Driver driver = driverRepository.findByUserId(userId)
+                .orElseThrow(() -> new DriverException("Document not found.", HttpStatus.NOT_FOUND));
+        DriverDocument doc = driverDocumentRepository
+                .findByDriverIdAndDocumentType(driver.getId(), type)
+                .orElseThrow(() -> new DriverException("Document not found.", HttpStatus.NOT_FOUND));
+
+        // Older rows stored a web path beginning "/uploads/"; newer ones store
+        // the path relative to the uploads root. Accept both.
+        String stored = doc.getStoredPath();
+        String relative = stored.startsWith("/uploads/")
+                ? stored.substring("/uploads/".length())
+                : stored;
+        Path file = uploadsRoot.getParent().resolve(relative).normalize();
+        if (!file.startsWith(uploadsRoot.getParent()) || !Files.isReadable(file)) {
+            log.error("Document row {} points at a missing or unsafe file: {}", doc.getId(), stored);
+            throw new DriverException("Document not found.", HttpStatus.NOT_FOUND);
+        }
+        return new StoredDocument(file, doc.getContentType(), doc.getOriginalFileName());
+    }
+
+    /** A document's bytes on disk, with what is needed to serve them. */
+    public record StoredDocument(Path file, String contentType, String originalFileName) {}
 
     /**
      * Starts a driver record so documents can be stored before the driver
