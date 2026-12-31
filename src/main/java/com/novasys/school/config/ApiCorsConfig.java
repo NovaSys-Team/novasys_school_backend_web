@@ -16,8 +16,8 @@ import java.util.List;
  * from a browser (for example the Flutter app running in Chrome on http://localhost:53000).
  *
  * Spring Security's .cors() (in SecurityConfig and ParentApiSecurityConfig) finds this bean by its
- * name "corsConfigurationSource". Only the two paths below are registered, so every other path
- * (/api/tracking/**, /ws/**, /admin/**) gets no CORS rules from here and behaves as before.
+ * name "corsConfigurationSource". Only the paths below are registered, so every other path
+ * (/ws/**, /admin/**) gets no CORS rules from here and behaves as before.
  *
  * The allowed origins come from the setting novasys.cors.allowed-origins (comma-separated
  * patterns). The "*" origin (any website) is refused on purpose.
@@ -25,7 +25,8 @@ import java.util.List;
 @Configuration
 public class ApiCorsConfig {
 
-    static final List<String> API_PATHS = List.of("/api/auth/**", "/api/parent/**", "/api/driver/**", "/uploads/**");
+    static final List<String> API_PATHS = List.of("/api/auth/**", "/api/parent/**", "/api/driver/**",
+            "/api/tracking/**", "/uploads/**");
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource(

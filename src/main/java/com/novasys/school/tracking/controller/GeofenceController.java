@@ -1,11 +1,14 @@
 package com.novasys.school.tracking.controller;
 
+import com.novasys.school.auth.security.AuthenticatedUser;
 import com.novasys.school.tracking.dto.ApiResponse;
 import com.novasys.school.tracking.dto.GeofenceDTO;
 import com.novasys.school.tracking.dto.GeofenceEventDTO;
+import com.novasys.school.tracking.security.TrackingAccessService;
 import com.novasys.school.tracking.service.GeofenceService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -15,9 +18,11 @@ import java.util.List;
 public class GeofenceController {
 
     private final GeofenceService geofenceService;
+    private final TrackingAccessService access;
 
-    public GeofenceController(GeofenceService geofenceService) {
+    public GeofenceController(GeofenceService geofenceService, TrackingAccessService access) {
         this.geofenceService = geofenceService;
+        this.access = access;
     }
 
     @PostMapping("/route/{routeId}")
@@ -41,14 +46,18 @@ public class GeofenceController {
 
     @GetMapping("/route/{routeId}")
     public ResponseEntity<ApiResponse<List<GeofenceDTO>>> getGeofencesByRoute(
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable Long routeId) {
+        access.requireRouteDriver(user, routeId);
         List<GeofenceDTO> geofences = geofenceService.getGeofencesByRoute(routeId);
         return ResponseEntity.ok(ApiResponse.ok(geofences));
     }
 
     @GetMapping("/events/trip/{tripId}")
     public ResponseEntity<ApiResponse<List<GeofenceEventDTO>>> getGeofenceEvents(
+            @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable Long tripId) {
+        access.requireTripDriver(user, tripId);
         List<GeofenceEventDTO> events = geofenceService.getGeofenceEvents(tripId);
         return ResponseEntity.ok(ApiResponse.ok(events));
     }

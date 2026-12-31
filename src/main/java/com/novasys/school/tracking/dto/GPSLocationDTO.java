@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 
 /**
  * Inbound GPS sample from the driver mobile app.
+ * The driver is taken from the login token, not from this body.
  * Validated by the controller; server-side validation
  * (trip ownership, staleness) is applied in the service layer.
  */
@@ -24,9 +25,6 @@ public class GPSLocationDTO {
 
     @NotNull
     private Long tripId;
-
-    @NotNull
-    private Long driverId;
 
     @NotNull
     @DecimalMin(value = "-90.0",  message = "latitude must be between -90 and 90")
