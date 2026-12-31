@@ -61,8 +61,8 @@ public class TrackingService {
 
         if (!trip.getDriver().getId().equals(driverId)) {
             throw new TrackingException(
-                    "You do not have access to this trip.",
-                    HttpStatus.FORBIDDEN);
+                    "Trip not found: " + dto.getTripId(),
+                    HttpStatus.NOT_FOUND);
         }
 
         if (trip.getTripStatus() != TripStatus.ACTIVE) {

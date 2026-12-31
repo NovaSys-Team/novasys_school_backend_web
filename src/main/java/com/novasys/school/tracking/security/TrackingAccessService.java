@@ -34,14 +34,15 @@ import java.util.Set;
  *   <li>An admin may use everything.</li>
  * </ul>
  *
+ * <p>Someone else's trip, route or child gets exactly the same 404 as one that does not exist, so ids
+ * cannot be probed. 403 is kept for what the caller already knows about themselves: the wrong account
+ * type or a driver who is not verified.
+ *
  * <p>Used by the REST controllers and by the WebSocket subscriptions, so both follow one set of rules.
  */
 @Service
 @Transactional(readOnly = true)
 public class TrackingAccessService {
-
-    private static final String NOT_YOUR_TRIP = "You do not have access to this trip.";
-    private static final String NOT_YOUR_ROUTE = "You do not have access to this route.";
 
     private final TripRepository tripRepository;
     private final RouteRepository routeRepository;
@@ -80,7 +81,7 @@ public class TrackingAccessService {
             case PARENT -> routeStopRepository.parentHasChildOnRoute(trip.getRoute().getId(), user.id());
         };
         if (!allowed) {
-            throw forbidden(NOT_YOUR_TRIP);
+            throw tripNotFound(tripId);
         }
     }
 
@@ -100,16 +101,16 @@ public class TrackingAccessService {
     public void requireTripDriver(AuthenticatedUser user, Long tripId) {
         Trip trip = findTrip(tripId);
         if (user.role() != Role.ADMIN && !isDriver(user, trip.getDriver())) {
-            throw forbidden(NOT_YOUR_TRIP);
+            throw tripNotFound(tripId);
         }
     }
 
     /** The route's own driver, or an admin. */
     public void requireRouteDriver(AuthenticatedUser user, Long routeId) {
         Route route = routeRepository.findById(routeId)
-                .orElseThrow(() -> new TrackingException("Route not found: " + routeId, HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> routeNotFound(routeId));
         if (user.role() != Role.ADMIN && !isDriver(user, route.getDriver())) {
-            throw forbidden(NOT_YOUR_ROUTE);
+            throw routeNotFound(routeId);
         }
     }
 
@@ -117,7 +118,7 @@ public class TrackingAccessService {
     public void requireSameDriver(AuthenticatedUser user, Long driverId) {
         if (user.role() != Role.ADMIN
                 && (user.role() != Role.DRIVER || !requireVerifiedDriverId(user).equals(driverId))) {
-            throw forbidden(NOT_YOUR_ROUTE);
+            throw notFound("No active route for driver " + driverId);
         }
     }
 
@@ -131,7 +132,7 @@ public class TrackingAccessService {
                         .filter(Student::isOnService)
                         .isPresent();
         if (!ownChild) {
-            throw forbidden("You can only do this for your own child.");
+            throw notFound("Student not found: " + studentId);
         }
     }
 
@@ -163,10 +164,18 @@ public class TrackingAccessService {
 
     private Trip findTrip(Long tripId) {
         return tripRepository.findById(tripId)
-                .orElseThrow(() -> new TrackingException("Trip not found: " + tripId, HttpStatus.NOT_FOUND));
+                .orElseThrow(() -> tripNotFound(tripId));
     }
 
-    private static TrackingException forbidden(String message) {
-        return new TrackingException(message, HttpStatus.FORBIDDEN);
+    private static TrackingException tripNotFound(Long tripId) {
+        return notFound("Trip not found: " + tripId);
+    }
+
+    private static TrackingException routeNotFound(Long routeId) {
+        return notFound("Active route not found: " + routeId);
+    }
+
+    private static TrackingException notFound(String message) {
+        return new TrackingException(message, HttpStatus.NOT_FOUND);
     }
 }

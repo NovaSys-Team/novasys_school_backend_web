@@ -90,7 +90,7 @@ class TrackingSecurityTests {
         mockMvc.perform(request(HttpMethod.POST, "/api/tracking/location")
                         .header(HttpHeaders.AUTHORIZATION, data.bearer(data.otherDriverUser))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
 
         assertThat(gpsLocationRepository.countByTripIdAndIsValidTrue(data.trip.getId())).isZero();
     }
@@ -128,10 +128,10 @@ class TrackingSecurityTests {
 
         for (User outsider : List.of(data.outsideParent, data.otherDriverUser)) {
             for (String path : List.of("/location/latest", "/status", "/route", "/geofence/status")) {
-                call(HttpMethod.GET, tripUrl + path, outsider).andExpect(status().isForbidden());
+                call(HttpMethod.GET, tripUrl + path, outsider).andExpect(status().isNotFound());
             }
         }
-        call(HttpMethod.GET, tripUrl + "/location/history", data.otherDriverUser).andExpect(status().isForbidden());
+        call(HttpMethod.GET, tripUrl + "/location/history", data.otherDriverUser).andExpect(status().isNotFound());
     }
 
     @Test
@@ -139,7 +139,7 @@ class TrackingSecurityTests {
         data.amara.setActive(false);
         studentRepository.saveAndFlush(data.amara);
 
-        call(HttpMethod.GET, tripUrl + "/status", data.amaraParent).andExpect(status().isForbidden());
+        call(HttpMethod.GET, tripUrl + "/status", data.amaraParent).andExpect(status().isNotFound());
     }
 
     /** After the trip the last position is where the van is parked: the driver's home. */
@@ -159,9 +159,17 @@ class TrackingSecurityTests {
         call(HttpMethod.GET, tripUrl + "/location/history", data.admin).andExpect(status().isOk());
     }
 
+    /** Otherwise a stranger could count through the ids to learn which trips are real. */
     @Test
-    void anUnknownTripIsNotFound() throws Exception {
-        call(HttpMethod.GET, "/api/tracking/trips/999999/status", data.amaraParent).andExpect(status().isNotFound());
+    void someoneElsesTripLooksExactlyLikeOneThatDoesNotExist() throws Exception {
+        String real = "/api/tracking/trips/" + data.trip.getId() + "/status";
+
+        call(HttpMethod.GET, real, data.outsideParent)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message", is("Trip not found: " + data.trip.getId())));
+        call(HttpMethod.GET, "/api/tracking/trips/999999/status", data.outsideParent)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message", is("Trip not found: 999999")));
     }
 
     // ---------- children's homes ----------
@@ -208,10 +216,11 @@ class TrackingSecurityTests {
     @Test
     void nobodyElseCanReportThatChildAbsent() throws Exception {
         String url = tripUrl + "/absence/" + data.amara.getId();
-        for (User other : List.of(data.binuParent, data.outsideParent, data.driverUser)) {
-            call(HttpMethod.POST, url, other).andExpect(status().isForbidden());
+        for (User other : List.of(data.binuParent, data.outsideParent)) {
+            call(HttpMethod.POST, url, other).andExpect(status().isNotFound());
         }
-        call(HttpMethod.POST, tripUrl + "/absence/999999", data.amaraParent).andExpect(status().isForbidden());
+        call(HttpMethod.POST, url, data.driverUser).andExpect(status().isForbidden()); // wrong account type
+        call(HttpMethod.POST, tripUrl + "/absence/999999", data.amaraParent).andExpect(status().isNotFound());
     }
 
     // ---------- routes and geofences ----------
@@ -224,13 +233,13 @@ class TrackingSecurityTests {
 
         for (String url : List.of(routeUrl, routeUrl + "/stops", byDriver, geofences, events)) {
             call(HttpMethod.GET, url, data.driverUser).andExpect(status().isOk());
-            call(HttpMethod.GET, url, data.otherDriverUser).andExpect(status().isForbidden());
+            call(HttpMethod.GET, url, data.otherDriverUser).andExpect(status().isNotFound());
             call(HttpMethod.GET, url, data.amaraParent).andExpect(status().isForbidden());
         }
         call(HttpMethod.PUT, routeUrl + "/build", data.driverUser).andExpect(status().isOk());
-        call(HttpMethod.PUT, routeUrl + "/build", data.otherDriverUser).andExpect(status().isForbidden());
+        call(HttpMethod.PUT, routeUrl + "/build", data.otherDriverUser).andExpect(status().isNotFound());
         reorder(data.driverUser).andExpect(status().isOk());
-        reorder(data.otherDriverUser).andExpect(status().isForbidden());
+        reorder(data.otherDriverUser).andExpect(status().isNotFound());
     }
 
     @Test

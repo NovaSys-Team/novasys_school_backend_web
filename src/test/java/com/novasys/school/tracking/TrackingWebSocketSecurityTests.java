@@ -93,7 +93,7 @@ class TrackingWebSocketSecurityTests {
         for (User outsider : new User[] {data.outsideParent, data.otherDriverUser}) {
             Listener listener = connect(outsider);
             listener.subscribe(tripTopic + "/location");
-            assertThat(listener.nextError()).contains("do not have access to this trip");
+            assertThat(listener.nextError()).contains("Trip not found");
         }
     }
 
@@ -103,7 +103,7 @@ class TrackingWebSocketSecurityTests {
         for (String topic : new String[] {"/route", "/geofence"}) {
             Listener parent = connect(data.amaraParent);
             parent.subscribe(tripTopic + topic);
-            assertThat(parent.nextError()).contains("do not have access to this trip");
+            assertThat(parent.nextError()).contains("Trip not found");
         }
     }
 
