@@ -42,6 +42,10 @@ public class TrackingApiSecurityConfig {
                     // Only the driver's phone sends the bus position.
                     .requestMatchers(HttpMethod.POST, "/api/tracking/location").hasRole("DRIVER")
 
+                    // The way between two places the caller already knows; nothing is saved.
+                    .requestMatchers(HttpMethod.POST, "/api/tracking/road-route")
+                            .hasAnyRole("DRIVER", "PARENT", "ADMIN")
+
                     // Absences are reported by the parent.
                     .requestMatchers(HttpMethod.POST, "/api/tracking/trips/**").hasAnyRole("PARENT", "ADMIN")
 
