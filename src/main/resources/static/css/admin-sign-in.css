@@ -1,0 +1,431 @@
+/* Admin sign-in page. Matches A00 Admin sign in.svg at 1440x900. */
+
+body {
+    min-height: 100vh;
+    background: var(--ns-surface);
+}
+
+/* ---------- Layout ---------- */
+
+.signin {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.signin__brand {
+    position: relative;
+    overflow: hidden;
+    background: var(--ns-brand-dark);
+    color: var(--ns-white);
+    padding: 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    isolation: isolate;
+}
+
+.signin__form-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px;
+}
+
+.signin__form-wrap {
+    width: 100%;
+    max-width: 400px;
+}
+
+/* ---------- Brand chrome ---------- */
+
+.signin__brand-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    z-index: 2;
+}
+
+.signin__logo {
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+}
+
+.signin__logo img {
+    display: block;
+    width: 44px;
+    height: 44px;
+}
+
+.signin__brand-name {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.signin__brand-copy {
+    position: absolute;
+    left: 48px;
+    right: 48px;
+    bottom: 48px;
+    z-index: 2;
+}
+
+.signin__headline {
+    margin: 0 0 12px;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 44px;
+    color: var(--ns-white);
+}
+
+.signin__lede {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 24px;
+    color: var(--ns-brand-paragraph);
+    max-width: 420px;
+}
+
+.signin__artwork {
+    position: absolute;
+    right: -140px;
+    bottom: 0;
+    width: 560px;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    z-index: 1;
+}
+
+/* ---------- Form ---------- */
+
+.signin__title {
+    margin: 0 0 5px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 37px;
+    color: var(--ns-ink);
+}
+
+.signin__subtitle {
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 19px;
+    color: var(--ns-ink-muted);
+}
+
+.signin__form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field__label {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 17px;
+    color: var(--ns-ink);
+}
+
+.field__input {
+    height: 52px;
+    width: 100%;
+    padding: 0 17px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ns-input-ink);
+    background: var(--ns-white);
+    border: 0.8px solid var(--ns-border);
+    border-radius: var(--ns-radius-input);
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+    appearance: none;
+}
+
+.field__input::placeholder {
+    color: var(--ns-ink-muted);
+    font-weight: 400;
+    opacity: 1;
+}
+
+.field__input:hover {
+    border-color: var(--ns-border-strong);
+}
+
+.field__input:focus-visible {
+    border-color: var(--ns-primary);
+    box-shadow: 0 0 0 3px rgba(14, 159, 142, 0.28);
+}
+
+.field__error {
+    margin: 0;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--ns-danger);
+}
+
+/* Empty messages take no space, so the default layout matches the design. */
+.field__error:empty,
+.signin__status:empty {
+    display: none;
+}
+
+.field.is-invalid .field__input {
+    border-color: var(--ns-danger);
+    background: var(--ns-danger-bg);
+}
+
+.field.is-invalid .field__input:focus-visible {
+    box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.22);
+}
+
+/* ---------- Row (checkbox + forgot link) ---------- */
+
+.signin__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 24px;
+}
+
+.checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.checkbox input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+}
+
+.checkbox__box {
+    width: 20px;
+    height: 20px;
+    margin-left: 3px;
+    border: 2px solid var(--ns-border-strong);
+    border-radius: var(--ns-radius-check);
+    background: var(--ns-white);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.checkbox__box::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--ns-white);
+    transform: scale(0);
+    transition: transform 120ms ease;
+}
+
+.checkbox input:checked + .checkbox__box {
+    background: var(--ns-primary);
+    border-color: var(--ns-primary);
+}
+
+.checkbox input:checked + .checkbox__box::after {
+    background: var(--ns-white);
+    width: 10px;
+    height: 10px;
+    border-radius: 0;
+    clip-path: polygon(14% 50%, 0% 65%, 40% 100%, 100% 20%, 85% 10%, 38% 72%);
+    transform: scale(1);
+}
+
+.checkbox input:focus-visible + .checkbox__box {
+    box-shadow: 0 0 0 3px rgba(14, 159, 142, 0.28);
+}
+
+.checkbox__label {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ns-ink-subtle);
+    line-height: 1.3;
+}
+
+.link {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ns-primary);
+    cursor: pointer;
+    border-radius: 6px;
+    line-height: 1.2;
+}
+
+.link:hover {
+    color: var(--ns-primary-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.link:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(14, 159, 142, 0.28);
+}
+
+/* ---------- Submit ---------- */
+
+.signin__submit {
+    height: 52px;
+    width: 100%;
+    border: 0;
+    border-radius: var(--ns-radius-input);
+    background: var(--ns-primary);
+    color: var(--ns-white);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 80ms ease;
+}
+
+.signin__submit:hover {
+    background: var(--ns-primary-hover);
+}
+
+.signin__submit:active {
+    background: var(--ns-primary-pressed);
+    transform: translateY(1px);
+}
+
+.signin__submit:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(14, 159, 142, 0.4);
+}
+
+.signin__status {
+    margin: 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--ns-ink-muted);
+    text-align: center;
+}
+
+.signin__status[data-tone="info"] {
+    color: var(--ns-primary-hover);
+}
+
+.signin__status[data-tone="error"] {
+    color: var(--ns-danger);
+}
+
+/* ---------- Notice ---------- */
+
+.notice {
+    margin-top: 18px;
+    background: var(--ns-notice-bg);
+    border-radius: var(--ns-radius-notice);
+    padding: 12px 14px;
+    min-height: 62px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--ns-primary-hover);
+}
+
+.notice__icon {
+    flex: 0 0 auto;
+}
+
+.notice__text {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 19px;
+    color: var(--ns-primary-hover);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 1023px) {
+    .signin {
+        grid-template-columns: 1fr;
+    }
+
+    .signin__brand {
+        padding: 32px 24px;
+        min-height: 200px;
+        gap: 16px;
+    }
+
+    .signin__brand-copy {
+        position: static;
+        margin-top: 8px;
+    }
+
+    .signin__headline {
+        font-size: 28px;
+        line-height: 36px;
+        margin-bottom: 12px;
+    }
+
+    .signin__lede {
+        font-size: 15px;
+        line-height: 22px;
+    }
+
+    .signin__artwork {
+        position: absolute;
+        right: -80px;
+        bottom: -40px;
+        width: 360px;
+        opacity: 0.85;
+    }
+
+    .signin__form-panel {
+        padding: 40px 24px 56px;
+    }
+}
+
+@media (max-width: 480px) {
+    .signin__brand {
+        padding: 24px 20px;
+    }
+
+    .signin__brand-copy {
+        max-width: 100%;
+    }
+
+    .signin__headline {
+        font-size: 24px;
+        line-height: 32px;
+    }
+
+    .signin__artwork {
+        display: none;
+    }
+
+    .signin__form-panel {
+        padding: 32px 20px 48px;
+    }
+
+    .signin__title {
+        font-size: 24px;
+    }
+}

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' · NovaSys'">Overview · NovaSys</title>
+    <link rel="stylesheet" th:href="@{/css/admin-shell.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-overview.css}">
+</head>
+<body>
+<!--/* The page content sits inside the replaced element so that only the layout renders it. */-->
+<div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}">
+<main class="admin-content" th:fragment="pageContent">
+    <!--/* Links marked aria-disabled lead to pages that are not built yet. */-->
+    <section class="sos-banner" aria-label="Active SOS">
+        <span th:replace="~{fragments/admin-icons :: icon('alert')}"></span>
+        <p th:text="${overview.sosAlert}">SOS alert</p>
+        <a class="sos-action" role="link" aria-disabled="true">Open incident</a>
+    </section>
+
+    <section class="metric-grid" aria-label="Key figures">
+        <a class="metric-card" role="link" aria-disabled="true" th:each="metric : ${overview.metrics}">
+            <span class="metric-label"><span th:text="${metric.label}">Label</span><span th:replace="~{fragments/admin-icons :: icon('chevron')}"></span></span>
+            <strong class="metric-value" th:text="${metric.value}">0</strong>
+            <span class="metric-note" th:classappend="'tone-text--' + ${metric.noteTone}" th:text="${metric.note}">Note</span>
+        </a>
+    </section>
+
+    <div class="overview-columns">
+        <section class="panel" aria-labelledby="chart-title">
+            <div class="panel-heading">
+                <h2 id="chart-title">Students transported per day</h2>
+                <p>Last 10 school days · both trips</p>
+                <a class="text-link" role="link" aria-disabled="true">Full report →</a>
+            </div>
+            <p class="chart-readout" id="chart-readout">Hover a bar for the exact count</p>
+            <div class="chart">
+                <div class="chart-axis" aria-hidden="true"><span>500</span><span>250</span><span>0</span></div>
+                <ol class="chart-bars">
+                    <li th:each="count : ${overview.dailyCounts}"
+                        th:with="readout=${count.day + ': ' + count.students + ' students' + (count.inProgress ? ' so far' : '')}">
+                        <button class="chart-bar" type="button"
+                                th:classappend="${count.inProgress} ? 'chart-bar--in-progress' : ''"
+                                th:style="|--count: ${count.students}|"
+                                th:aria-label="${readout}"></button>
+                        <span class="chart-day" aria-hidden="true" th:text="${count.day}">6 Oct</span>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="attention-title">
+            <div class="panel-heading"><h2 id="attention-title">Needs attention</h2></div>
+            <ul class="attention-list">
+                <li th:each="item : ${overview.attentionItems}">
+                    <a class="attention-item" role="link" aria-disabled="true">
+                        <span class="attention-count" th:classappend="'tone--' + ${item.tone}" th:text="${item.count}">1</span>
+                        <span class="attention-copy"><strong th:text="${item.title}">Title</strong><span th:text="${item.detail}">Detail</span></span>
+                        <span th:replace="~{fragments/admin-icons :: icon('chevron')}"></span>
+                    </a>
+                </li>
+            </ul>
+        </section>
+    </div>
+
+    <section class="panel" aria-labelledby="trips-title">
+        <div class="panel-heading">
+            <h2 id="trips-title">Morning trips right now</h2>
+            <a class="text-link" role="link" aria-disabled="true">Open live map →</a>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="trips-title">
+            <table class="trips-table">
+                <thead>
+                <tr><th scope="col">Driver · vehicle</th><th scope="col">Route</th><th scope="col">On board</th><th scope="col">GPS</th><th scope="col">ETA school</th><th scope="col">Status</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="trip : ${overview.trips}">
+                    <td><strong th:text="${trip.driver}">Driver</strong><span class="trip-plate" th:text="${trip.plate}">Plate</span></td>
+                    <td th:text="${trip.route}">Route</td>
+                    <td th:text="${trip.onBoard}">0 / 0</td>
+                    <td class="trip-gps" th:classappend="'tone-text--' + ${trip.gpsTone}" th:text="${trip.gps}">Live</td>
+                    <td th:text="${trip.eta}">07:00</td>
+                    <td><a class="status-pill" role="link" aria-disabled="true" th:classappend="'tone--' + ${trip.statusTone}" th:text="${trip.status} + ' →'">On time →</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</div>
+
+<script th:src="@{/js/admin-shell.js}"></script>
+<script th:src="@{/js/admin-overview.js}"></script>
+</body>
+</html>

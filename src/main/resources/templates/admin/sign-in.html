@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in · NovaSys Admin</title>
+    <link rel="preload" th:href="@{/fonts/PlusJakartaSans-Regular.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/PlusJakartaSans-SemiBold.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/PlusJakartaSans-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" th:href="@{/css/admin-tokens.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-sign-in.css}">
+</head>
+<body>
+<main class="signin">
+    <section class="signin__brand" aria-labelledby="brand-headline">
+        <header class="signin__brand-head">
+            <span class="signin__logo" aria-hidden="true">
+                <img th:src="@{/images/logo-mark.svg}" alt="" width="44" height="44">
+            </span>
+            <span class="signin__brand-name">NovaSys Admin</span>
+        </header>
+
+        <div class="signin__brand-copy">
+            <h1 id="brand-headline" class="signin__headline">
+                Every school ride, safe<br>and on time.
+            </h1>
+            <p class="signin__lede">
+                Monitor live trips, verify drivers, manage payments and
+                support parents from one place.
+            </p>
+        </div>
+
+        <img class="signin__artwork"
+             th:src="@{/images/route-artwork.svg}"
+             alt=""
+             aria-hidden="true">
+    </section>
+
+    <section class="signin__form-panel" aria-labelledby="form-title">
+        <div class="signin__form-wrap">
+            <h2 id="form-title" class="signin__title">Sign in</h2>
+            <p class="signin__subtitle">Staff accounts only</p>
+
+            <form class="signin__form"
+                  id="signin-form"
+                  method="post"
+                  th:action="@{/admin/sign-in}"
+                  novalidate>
+
+                <div class="field" data-field="email">
+                    <label class="field__label" for="email">Work email</label>
+                    <input class="field__input"
+                           type="email"
+                           id="email"
+                           name="email"
+                           autocomplete="username"
+                           inputmode="email"
+                           placeholder="shehani@novasys.lk"
+                           aria-describedby="email-error"
+                           required>
+                    <p class="field__error" id="email-error" role="alert"></p>
+                </div>
+
+                <div class="field" data-field="password">
+                    <label class="field__label" for="password">Password</label>
+                    <input class="field__input"
+                           type="password"
+                           id="password"
+                           name="password"
+                           autocomplete="current-password"
+                           aria-describedby="password-error"
+                           required>
+                    <p class="field__error" id="password-error" role="alert"></p>
+                </div>
+
+                <div class="signin__row">
+                    <label class="checkbox">
+                        <input type="checkbox" id="keep" name="keep">
+                        <span class="checkbox__box" aria-hidden="true"></span>
+                        <span class="checkbox__label">Keep me signed in</span>
+                    </label>
+                    <button type="button"
+                            class="link"
+                            id="forgot-link">
+                        Forgot password?
+                    </button>
+                </div>
+
+                <button type="submit" class="signin__submit">Sign in</button>
+
+                <p class="signin__status" id="form-status" role="status" aria-live="polite" th:data-tone="${statusTone}" th:text="${statusMessage}"></p>
+            </form>
+
+            <aside class="notice" role="note">
+                <svg class="notice__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                    <path d="M7.75 10.5V7.75a4.25 4.25 0 0 1 8.5 0V10.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <rect x="5.25" y="10.5" width="13.5" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <p class="notice__text">
+                    A 6-digit code is sent to your phone after sign in. Every
+                    admin action is recorded in the audit log.
+                </p>
+            </aside>
+        </div>
+    </section>
+</main>
+
+<script th:src="@{/js/admin-sign-in.js}" defer></script>
+</body>
+</html>

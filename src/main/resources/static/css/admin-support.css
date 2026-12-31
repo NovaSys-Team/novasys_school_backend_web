@@ -1,0 +1,53 @@
+/* Support pages. Built on the same pieces as admin-payments.css: the shared
+   .panel / .tone--* classes from admin-shell.css, a scrolling table, and small
+   pill badges for status. */
+.support-panel .panel-heading { justify-content: space-between; row-gap: 12px; margin-bottom: 16px; }
+#support-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.support-panel button, #support-filters select, .support-actions button,
+.support-actions select, .support-actions input, .support-actions textarea {
+    font: inherit; font-size: 13px; padding: 10px 12px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.support-panel button, .support-actions button { font-weight: 700; border: 0; background: var(--brand-primary); color: var(--surface); }
+.support-panel button:hover, .support-actions button:hover { background: var(--brand-primary-dark); }
+.support-scroll { overflow-x: auto; }
+.support-scroll p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.support-scroll table { width: 100%; text-align: left; border-collapse: collapse; }
+.support-scroll th, .support-scroll td { padding: 14px 8px; white-space: nowrap; }
+.support-scroll th { color: var(--muted); font-size: 12px; }
+.support-scroll td { border-top: 1px solid var(--divider); font-size: 13px; }
+.support-scroll td:nth-child(4) { white-space: normal; min-width: 180px; }
+.support-scroll td:last-child, .support-scroll th:last-child { text-align: right; }
+.support-scroll span { color: var(--muted); }
+.support-pill { padding: 5px 9px; border-radius: 16px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.support-open { font-weight: 700; color: var(--brand-primary); text-decoration: none; }
+.support-open:hover { text-decoration: underline; }
+
+.support-back { margin: 0 0 12px; font-size: 13px; }
+.support-back a { color: var(--brand-primary); font-weight: 700; text-decoration: none; }
+.support-error { margin: 0 0 12px; padding: 10px 12px; border-radius: 9px; font-size: 13px; background: var(--danger-soft); color: var(--danger); }
+.support-detail, .support-timeline, .support-actions { margin-bottom: 18px; }
+.support-detail .panel-heading { justify-content: space-between; margin-bottom: 14px; }
+.support-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
+.support-facts dt { color: var(--muted); font-size: 12px; }
+.support-facts dd { margin: 2px 0 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.support-description { margin: 0 0 8px; font-size: 14px; line-height: 21px; white-space: pre-wrap; }
+.support-timeline ol { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.support-timeline li { padding: 12px 14px; border-radius: 14px; background: var(--divider); }
+.support-timeline li.support-from--ADMIN { background: var(--teal-soft); }
+.support-timeline li.support-from--SYSTEM { background: var(--surface); border: 1px dashed var(--border); }
+.support-timeline p { margin: 0; font-size: 14px; line-height: 21px; white-space: pre-wrap; }
+.support-meta { margin-bottom: 6px !important; font-size: 12px !important; }
+.support-meta span { color: var(--muted); }
+.support-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.support-actions form { display: grid; gap: 8px; align-content: start; }
+.support-actions label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.support-actions textarea { resize: vertical; }
+@media (max-width: 900px) {
+    .support-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .support-actions { grid-template-columns: 1fr; }
+}
+@media (max-width: 540px) {
+    .support-facts { grid-template-columns: 1fr; }
+    .support-panel, .support-detail, .support-timeline, .support-actions { padding: 14px; }
+}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' · NovaSys'">Reports · NovaSys</title>
+    <link rel="stylesheet" th:href="@{/css/admin-shell.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-reports.css}">
+</head>
+<body>
+<!--/* The page content sits inside the replaced element so that only the layout renders it. */-->
+<div th:replace="~{fragments/admin-layout :: layout(${activePage}, ${pageTitle}, ~{::pageContent})}">
+<main class="admin-content" th:fragment="pageContent">
+    <form class="report-form" id="report-form">
+        <div class="report-types" role="radiogroup" aria-label="Report">
+            <label class="report-card" th:each="type, row : ${reports.types}">
+                <input class="report-radio" type="radio" name="report" th:value="${type.id}" th:checked="${row.first}">
+                <span class="report-icon" th:classappend="'tone--' + ${type.tone}"><span th:replace="~{fragments/admin-icons :: icon(${type.icon})}"></span></span>
+                <strong class="report-title" th:text="${type.title}">Title</strong>
+                <span class="report-description" th:text="${type.description}">Description</span>
+            </label>
+        </div>
+
+        <section class="panel report-options" aria-label="Report options">
+            <label class="report-field">
+                <span class="field-label">From</span>
+                <input class="field-control" type="date" id="report-from" name="from" th:value="${reports.from}" th:max="${reports.to}">
+            </label>
+            <label class="report-field">
+                <span class="field-label">To</span>
+                <input class="field-control" type="date" id="report-to" name="to" th:value="${reports.to}" th:min="${reports.from}">
+            </label>
+            <label class="report-field">
+                <span class="field-label">School</span>
+                <select class="field-control field-control--select" name="school">
+                    <option value="">All schools</option>
+                    <option th:each="school : ${reports.schools}" th:value="${school}" th:text="${school}">School</option>
+                </select>
+            </label>
+            <div class="report-field">
+                <span class="field-label" id="format-label">Format</span>
+                <div class="format-switch" role="radiogroup" aria-labelledby="format-label">
+                    <label th:each="format, row : ${reports.formats}">
+                        <input type="radio" name="format" th:value="${format}" th:checked="${row.first}">
+                        <span th:text="${format}">PDF</span>
+                    </label>
+                </div>
+            </div>
+            <!--/* No designed outcome yet, so the button is marked aria-disabled. admin-reports.js keeps its label in step with the format. */-->
+            <button class="generate-button" type="button" aria-disabled="true" th:text="'Generate ' + ${reports.formats[0]}">Generate PDF</button>
+        </section>
+    </form>
+
+    <section class="panel recent-reports" aria-label="Recent reports">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Recent reports">
+            <table class="reports-table">
+                <thead>
+                <tr><th scope="col">Report</th><th scope="col">Period</th><th scope="col">Created</th><th scope="col">Format</th><th scope="col"><span class="visually-hidden">Download</span></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="recent : ${reports.recent}">
+                    <th scope="row" th:text="${recent.report}">Report</th>
+                    <td th:text="${recent.period}">Period</td>
+                    <td th:text="${recent.created}">Created</td>
+                    <td><span class="format-pill" th:text="${recent.format}">PDF</span></td>
+                    <td class="download-cell"><a class="text-link" role="link" aria-disabled="true" th:aria-label="'Download ' + ${recent.report} + ', ' + ${recent.period}">Download</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</div>
+
+<script th:src="@{/js/admin-shell.js}"></script>
+<script th:src="@{/js/admin-reports.js}"></script>
+</body>
+</html>
