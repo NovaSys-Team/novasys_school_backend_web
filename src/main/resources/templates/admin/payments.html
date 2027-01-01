@@ -14,7 +14,7 @@
         <section class="panel">
             <h2 th:text="|Invoiced · ${payments.monthName()}|"></h2>
             <strong th:text="${payments.money(k.invoicedTotal)}"></strong>
-            <span th:text="|${k.invoicedCount} invoices|"></span>
+            <span th:text="${payments.plural(k.invoicedCount, 'invoice')}"></span>
         </section>
         <section class="panel">
             <h2>Collected</h2>
@@ -25,12 +25,12 @@
         <section class="panel">
             <h2>Overdue</h2>
             <strong class="tone-text--danger" th:text="${payments.money(k.overdueTotal)}"></strong>
-            <span th:text="|${k.overdueCount} invoices · reminders sent|"></span>
+            <span th:text="|${payments.plural(k.overdueCount, 'invoice')} · ${payments.plural(k.remindersSent, 'reminder')} sent|"></span>
         </section>
         <section class="panel">
             <h2 th:text="|To settle ${payments.date(k.settlementDate)}|"></h2>
             <strong th:text="${payments.money(k.toSettleTotal)}"></strong>
-            <span th:text="|${k.settleDriverCount} drivers · after 5% fee|"></span>
+            <span th:text="|${payments.plural(k.settleDriverCount, 'driver')} · after 5% fee|"></span>
         </section>
     </div>
 
@@ -51,11 +51,19 @@
                 <button type="submit" aria-label="Invoice · Parent" hidden></button>
             </form>
         </div>
+        <p class="payment-note" th:if="${generationResult != null}"
+           th:text="|${payments.monthLabel()} invoices · ${generationResult.summary()}|"></p>
+        <p class="payment-note" th:if="${reminderMessage != null}" th:text="${reminderMessage}"></p>
         <div id="invoices" class="payment-scroll">
+            <form class="payment-generate" method="post" th:action="@{/admin/payments/invoices/generate}">
+                <input type="hidden" name="month" th:value="${payments.month.toString()}">
+                <button type="submit" th:text="|Generate ${payments.monthLabel()} invoices|"></button>
+                <span>One invoice per parent with a child on transport. Safe to run again — a parent who already has one is skipped.</span>
+            </form>
             <table>
                 <thead><tr>
                     <th>Invoice</th><th>Parent · student</th><th>Driver</th><th>Amount</th>
-                    <th>Due</th><th>Status</th><th>Action</th>
+                    <th>Due</th><th>Status</th><th>Reminder</th><th>Action</th>
                 </tr></thead>
                 <tbody>
                 <tr th:each="row : ${payments.invoices}" th:with="state=${row.status.name()}">
@@ -65,8 +73,14 @@
                     <td th:text="${payments.money(row.totalAmount)}"></td>
                     <td th:text="${payments.date(row.dueDate)}"></td>
                     <td><span class="payment-pill" th:classappend="|tone--${row.tone()}|" th:text="${state}"></span></td>
+                    <td th:text="${row.reminderSentAt == null ? 'Not reminded' : payments.dateTime(row.reminderSentAt)}"></td>
                     <td>
-                        <button disabled th:if="${state == 'PENDING' or state == 'OVERDUE'}">Send reminder</button>
+                        <form th:if="${row.canRemind()}" method="post"
+                              th:action="@{/admin/payments/invoices/{id}/reminder(id=${row.invoiceId})}">
+                            <input type="hidden" name="month" th:value="${payments.month.toString()}">
+                            <button type="submit">Send reminder</button>
+                        </form>
+                        <button disabled th:if="${row.remindedToday()}">Reminded today</button>
                         <button disabled th:if="${state == 'OVERDUE'}">Call parent</button>
                         <button disabled th:if="${state == 'PAID'}">Receipt</button>
                         <button disabled th:if="${state == 'PARTIAL'}">View</button>
@@ -75,6 +89,7 @@
                 </tr>
                 </tbody>
             </table>
+            <p>A reminder is recorded here only. There is no notification module yet, so nothing is delivered to the parent.</p>
         </div>
         <div id="settlements" class="payment-scroll" hidden>
             <p>Only confirmed parent payments are included. A driver is not 'paid' until the bank confirms the payout.</p>

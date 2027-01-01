@@ -3,11 +3,14 @@ package com.novasys.school.payment.service;
 import com.novasys.school.payment.dto.AdminPaymentOverview;
 import com.novasys.school.payment.dto.AdminPayments.Invoice;
 import com.novasys.school.payment.dto.AdminPayments.Settlement;
+import com.novasys.school.payment.entity.AdminPaymentReminder;
 import com.novasys.school.payment.entity.DriverSettlement;
 import com.novasys.school.payment.entity.PaymentInvoice;
 import com.novasys.school.payment.entity.enums.InvoiceStatus;
 import com.novasys.school.payment.entity.enums.SettlementStatus;
 import com.novasys.school.payment.exception.PaymentException;
+import com.novasys.school.payment.repository.AdminPaymentReminderRepository;
+import com.novasys.school.payment.repository.PaymentInvoiceRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
@@ -16,20 +19,36 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
 public class AdminPaymentService {
+
+    static final String INVOICE_NOT_FOUND = "Invoice not found.";
+    static final String ALREADY_PAID = "That invoice is already paid, so no reminder is needed.";
+    static final String NOT_REMINDABLE = "Only a pending or overdue invoice can be reminded about.";
+    static final String ALREADY_REMINDED_TODAY = "A reminder for this invoice was already recorded today.";
+
     private final EntityManager db;
     private final SettlementService settlements;
+    private final PaymentInvoiceRepository invoices;
+    private final AdminPaymentReminderRepository adminReminders;
 
-    public AdminPaymentService(EntityManager db, SettlementService settlements) {
+    public AdminPaymentService(EntityManager db, SettlementService settlements,
+                               PaymentInvoiceRepository invoices,
+                               AdminPaymentReminderRepository adminReminders) {
         this.db = db;
         this.settlements = settlements;
+        this.invoices = invoices;
+        this.adminReminders = adminReminders;
     }
 
     public AdminPaymentOverview getOverview(YearMonth month) {
@@ -50,8 +69,10 @@ public class AdminPaymentService {
         BigDecimal collected = amount(totals[2]);
         BigDecimal percent = invoiced.signum() == 0 ? BigDecimal.ZERO
                 : collected.movePointRight(2).divide(invoiced, 0, RoundingMode.HALF_UP);
+        long remindersSent = reminders(month).values().stream().mapToLong(Reminder::count).sum();
         return new AdminPaymentOverview(invoiced, (Long) totals[1], collected, percent,
-                amount(totals[3]), (Long) totals[4], amount(payouts[0]), (Long) payouts[1],
+                amount(totals[3]), (Long) totals[4], remindersSent,
+                amount(payouts[0]), (Long) payouts[1],
                 month.plusMonths(1).atDay(DriverEarningsService.SETTLEMENT_DAY));
     }
 
@@ -61,6 +82,7 @@ public class AdminPaymentService {
 
     public List<Invoice> listInvoices(YearMonth month, InvoiceStatus status, String query) {
         String search = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        Map<Long, Reminder> reminders = reminders(month);
         return db.createQuery("""
                 select distinct i from PaymentInvoice i
                 join fetch i.parent p
@@ -78,8 +100,83 @@ public class AdminPaymentService {
                         i.getLines().stream().map(l -> l.getStudent().getFullName()).collect(Collectors.joining(", ")),
                         i.getLines().stream().map(l -> l.getDriver().getUser().getFullName())
                                 .distinct().collect(Collectors.joining(", ")),
-                        i.getTotalAmount(), i.getDueDate(), i.getStatus()))
+                        i.getTotalAmount(), i.getDueDate(), i.getStatus(),
+                        reminders.containsKey(i.getId()) ? reminders.get(i.getId()).latestSentAt() : null))
                 .toList();
+    }
+
+    /** How often an invoice was reminded about, and when that last happened. */
+    private record Reminder(LocalDateTime latestSentAt, long count) {
+
+        Reminder merge(Reminder other) {
+            return new Reminder(
+                    latestSentAt.isAfter(other.latestSentAt) ? latestSentAt : other.latestSentAt,
+                    count + other.count);
+        }
+    }
+
+    /**
+     * Every reminder recorded against this month's invoices, by invoice id.
+     *
+     * <p>Reminders live in two tables on purpose — {@code payment_admin_reminders}
+     * for admin-sent ones and {@code payment_reminders} for driver-sent ones (see
+     * {@link AdminPaymentReminder}). The admin page counts and shows both, so the
+     * card total and the per-row column agree with each other. JPQL has no UNION,
+     * hence one query each, merged here.
+     */
+    private Map<Long, Reminder> reminders(YearMonth month) {
+        Map<Long, Reminder> byInvoice = new HashMap<>();
+        for (String entity : List.of("AdminPaymentReminder", "PaymentReminder")) {
+            List<Object[]> rows = db.createQuery("""
+                    select r.invoice.id, max(r.sentAt), count(r) from %s r
+                    where r.invoice.billingMonth = :month group by r.invoice.id
+                    """.formatted(entity), Object[].class)
+                    .setParameter("month", month.atDay(1)).getResultList();
+            for (Object[] row : rows) {
+                byInvoice.merge((Long) row[0],
+                        new Reminder((LocalDateTime) row[1], (Long) row[2]), Reminder::merge);
+            }
+        }
+        return byInvoice;
+    }
+
+    /**
+     * Records that an admin reminded a parent about an unpaid invoice.
+     *
+     * <p>TODO: nothing is delivered to the parent. There is no notification
+     * module yet, so this only writes the record — the admin page says as much.
+     * Hook the real delivery (push, SMS or email) in here once that module
+     * exists; the row written below is already the audit trail for it.
+     *
+     * @throws PaymentException if the invoice does not exist, is not pending or
+     *                          overdue, or was already reminded about today
+     */
+    @Transactional
+    public AdminPaymentReminder sendReminder(Long invoiceId, String adminEmail) {
+        // Lock the row, so two admins clicking together serialise rather than
+        // both passing the check below.
+        PaymentInvoice invoice = invoices.findByIdForUpdate(invoiceId)
+                .orElseThrow(() -> new PaymentException(INVOICE_NOT_FOUND, HttpStatus.NOT_FOUND));
+
+        if (invoice.getStatus() == InvoiceStatus.PAID) {
+            throw new PaymentException(ALREADY_PAID, HttpStatus.CONFLICT);
+        }
+        if (invoice.getStatus() != InvoiceStatus.PENDING && invoice.getStatus() != InvoiceStatus.OVERDUE) {
+            throw new PaymentException(NOT_REMINDABLE, HttpStatus.CONFLICT);
+        }
+
+        LocalDate today = LocalDate.now();
+        // Skip in code first; the unique constraint on (invoice_id, sent_on) is
+        // the final guard behind this.
+        if (adminReminders.existsByInvoiceIdAndSentOn(invoiceId, today)) {
+            throw new PaymentException(ALREADY_REMINDED_TODAY, HttpStatus.CONFLICT);
+        }
+
+        return adminReminders.save(AdminPaymentReminder.builder()
+                .invoice(invoice)
+                .sentByAdmin(adminEmail)
+                .sentOn(today)
+                .build());
     }
 
     // Drafts can be created here. Never rebuild a settlement that has left DRAFT.
