@@ -31,3 +31,6 @@
     .payment-panel, .payment-cards .panel { padding: 14px; }
     .payment-tabs button { padding: 10px 6px; font-size: 12px; }
 }
+.payment-note { margin: 0 0 14px; padding: 10px 12px; border-radius: 9px; font-size: 13px; color: var(--text); background: var(--divider); }
+.payment-generate { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
+.payment-generate span { color: var(--muted); font-size: 12px; }
