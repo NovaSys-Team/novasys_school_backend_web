@@ -31,6 +31,10 @@ import java.util.List;
 @RequestMapping("/api/parent/students")
 public class ParentStudentController {
 
+    static final String CHILD_ADDED = "Child added.";
+    static final String CHILD_UPDATED = "Child updated.";
+    static final String CHILD_REMOVED = "Child removed.";
+
     private final ParentStudentService studentService;
 
     public ParentStudentController(ParentStudentService studentService) {
@@ -58,7 +62,7 @@ public class ParentStudentController {
             @Valid @RequestBody StudentRequest request) {
         StudentResponse child = studentService.create(parent.id(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(child, "Child added."));
+                .body(ApiResponse.ok(child, CHILD_ADDED));
     }
 
     @PutMapping("/{id}")
@@ -67,7 +71,7 @@ public class ParentStudentController {
             @PathVariable("id") Long id,
             @Valid @RequestBody StudentRequest request) {
         return ResponseEntity.ok(
-                ApiResponse.ok(studentService.update(parent.id(), id, request), "Child updated."));
+                ApiResponse.ok(studentService.update(parent.id(), id, request), CHILD_UPDATED));
     }
 
     /** Takes the child off the parent's list. The row stays; see ParentStudentService.remove. */
@@ -76,6 +80,6 @@ public class ParentStudentController {
             @AuthenticationPrincipal AuthenticatedUser parent,
             @PathVariable("id") Long id) {
         studentService.remove(parent.id(), id);
-        return ResponseEntity.ok(ApiResponse.ok(null, "Child removed."));
+        return ResponseEntity.ok(ApiResponse.ok(null, CHILD_REMOVED));
     }
 }

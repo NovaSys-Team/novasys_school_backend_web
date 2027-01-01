@@ -41,6 +41,9 @@ public class AuthService {
     /** Sizes of the users.email and users.full_name columns. */
     static final int MAX_EMAIL_LENGTH = 160;
     static final int MAX_NAME_LENGTH = 160;
+    static final String EMAIL_TOO_LONG = "Email must be at most " + MAX_EMAIL_LENGTH + " characters";
+    /** Random bytes behind the password hash of a Google account (see unusablePasswordHash). */
+    static final int UNUSABLE_PASSWORD_BYTES = 32;
     static final String PASSWORD_TOO_LONG =
             "Password is too long: it must be at most 72 bytes (letters such as é count as 2 or more bytes).";
 
@@ -183,7 +186,7 @@ public class AuthService {
         }
         Role role = parseSelfServiceRole(request.getRole());
         if (google.email().length() > MAX_EMAIL_LENGTH) {
-            throw new AuthException("Email must be at most 160 characters", HttpStatus.BAD_REQUEST);
+            throw new AuthException(EMAIL_TOO_LONG, HttpStatus.BAD_REQUEST);
         }
 
         User user = User.builder()
@@ -250,7 +253,7 @@ public class AuthService {
      * POST /api/auth/login always answers "Invalid email or password" for this account.
      */
     private String unusablePasswordHash() {
-        byte[] secret = new byte[32];
+        byte[] secret = new byte[UNUSABLE_PASSWORD_BYTES];
         random.nextBytes(secret);
         return passwordEncoder.encode(Base64.getEncoder().encodeToString(secret));
     }

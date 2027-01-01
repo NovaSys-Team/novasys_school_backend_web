@@ -27,6 +27,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class StudentRequest {
 
+    static final int MIN_GRADE = 1;
+    static final int MAX_GRADE = 13;
+    static final String GRADE_OUT_OF_RANGE = "Grade must be between " + MIN_GRADE + " and " + MAX_GRADE;
+
     @NotBlank(message = "Full name is required")
     @Size(max = 160, message = "Full name must be at most 160 characters")
     private String fullName;
@@ -40,8 +44,8 @@ public class StudentRequest {
      * a label like "Grade 5", so every module reads the same format.
      */
     @NotNull(message = "Grade is required")
-    @Min(value = 1, message = "Grade must be between 1 and 13")
-    @Max(value = 13, message = "Grade must be between 1 and 13")
+    @Min(value = MIN_GRADE, message = GRADE_OUT_OF_RANGE)
+    @Max(value = MAX_GRADE, message = GRADE_OUT_OF_RANGE)
     private Integer grade;
 
     @NotBlank(message = "Pickup address is required")
