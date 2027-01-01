@@ -46,6 +46,9 @@ public class TrackingApiSecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/tracking/road-route")
                             .hasAnyRole("DRIVER", "PARENT", "ADMIN")
 
+                    // A parent asks which running trips their own children are on.
+                    .requestMatchers(HttpMethod.GET, "/api/tracking/my-trips").hasRole("PARENT")
+
                     // Absences are reported by the parent.
                     .requestMatchers(HttpMethod.POST, "/api/tracking/trips/**").hasAnyRole("PARENT", "ADMIN")
 
