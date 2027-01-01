@@ -14,7 +14,7 @@
         <section class="panel">
             <h2 th:text="|Invoiced · ${payments.monthName()}|"></h2>
             <strong th:text="${payments.money(k.invoicedTotal)}"></strong>
-            <span th:text="|${k.invoicedCount} invoices|"></span>
+            <span th:text="${payments.plural(k.invoicedCount, 'invoice')}"></span>
         </section>
         <section class="panel">
             <h2>Collected</h2>
@@ -25,12 +25,12 @@
         <section class="panel">
             <h2>Overdue</h2>
             <strong class="tone-text--danger" th:text="${payments.money(k.overdueTotal)}"></strong>
-            <span th:text="|${k.overdueCount} invoices · ${k.remindersSent} reminders sent|"></span>
+            <span th:text="|${payments.plural(k.overdueCount, 'invoice')} · ${payments.plural(k.remindersSent, 'reminder')} sent|"></span>
         </section>
         <section class="panel">
             <h2 th:text="|To settle ${payments.date(k.settlementDate)}|"></h2>
             <strong th:text="${payments.money(k.toSettleTotal)}"></strong>
-            <span th:text="|${k.settleDriverCount} drivers · after 5% fee|"></span>
+            <span th:text="|${payments.plural(k.settleDriverCount, 'driver')} · after 5% fee|"></span>
         </section>
     </div>
 

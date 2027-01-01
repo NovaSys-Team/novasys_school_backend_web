@@ -73,6 +73,16 @@ public record AdminPayments(YearMonth month, AdminPaymentOverview overview,
         return month.format(DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH));
     }
 
+    /**
+     * A count next to its noun, e.g. "1 invoice" but "2 invoices".
+     *
+     * <p>Every noun this page counts takes a plain "s". If one ever needs a
+     * different plural, pass it in rather than teaching this method English.
+     */
+    public String plural(long count, String noun) {
+        return count + " " + (count == 1 ? noun : noun + "s");
+    }
+
     /** The month as the generate button spells it, e.g. "October 2026". */
     public String monthLabel() {
         return month.format(DateTimeFormatter.ofPattern("MMMM uuuu", Locale.ENGLISH));

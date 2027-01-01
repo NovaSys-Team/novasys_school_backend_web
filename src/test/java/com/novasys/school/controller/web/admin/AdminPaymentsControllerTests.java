@@ -178,6 +178,26 @@ class AdminPaymentsControllerTests {
         assertThat(html).contains("Not reminded", "Receipt").doesNotContain("Send reminder");
     }
 
+    @Test
+    void aCountOfOneReadsAsSingularAndEveryOtherCountAsPlural() throws Exception {
+        YearMonth month = YearMonth.now();
+        when(service.getOverview(month)).thenReturn(new AdminPaymentOverview(
+                BigDecimal.ZERO, 1, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, 1, 1, BigDecimal.ZERO, 1, month.plusMonths(1).atDay(5)));
+        String singular = mockMvc.perform(get("/admin/payments").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(singular).contains("1 invoice ·", "1 reminder sent", "1 driver ·")
+                .doesNotContain("1 invoices", "1 reminders", "1 drivers");
+
+        when(service.getOverview(month)).thenReturn(new AdminPaymentOverview(
+                BigDecimal.ZERO, 2, BigDecimal.ZERO, BigDecimal.ZERO,
+                BigDecimal.ZERO, 0, 2, BigDecimal.ZERO, 2, month.plusMonths(1).atDay(5)));
+        String plural = mockMvc.perform(get("/admin/payments").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        // Zero is plural too: "0 invoices", not "0 invoice".
+        assertThat(plural).contains("2 invoices", "2 reminders sent", "2 drivers", "0 invoices ·");
+    }
+
     private AdminPaymentOverview overview(YearMonth month, long remindersSent) {
         return new AdminPaymentOverview(BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO,
                 BigDecimal.ZERO, 0, remindersSent, BigDecimal.ZERO, 0, month.plusMonths(1).atDay(5));
