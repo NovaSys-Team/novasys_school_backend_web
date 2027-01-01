@@ -66,7 +66,7 @@ public class StudentResponse {
         }
         try {
             int number = Integer.parseInt(grade.trim());
-            return number >= 1 && number <= 13 ? number : null;
+            return number >= StudentRequest.MIN_GRADE && number <= StudentRequest.MAX_GRADE ? number : null;
         } catch (NumberFormatException notANumber) {
             return null;
         }

@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     static final String LOGIN_SUCCESSFUL = "Login successful";
+    static final String REGISTRATION_SUCCESSFUL = "Registration successful";
     static final String SIGNED_OUT = "Signed out";
     static final String TOKEN_REFRESHED = "Token refreshed";
     static final String ROLE_REQUIRED = "Choose PARENT or DRIVER to finish creating your account.";
@@ -39,7 +40,7 @@ public class AuthController {
     public ResponseEntity<ApiResponse<RegisterResponse>> register(@Valid @RequestBody RegisterRequest request) {
         RegisterResponse account = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok(account, "Registration successful"));
+                .body(ApiResponse.ok(account, REGISTRATION_SUCCESSFUL));
     }
 
     @PostMapping("/login")
@@ -90,7 +91,7 @@ public class AuthController {
             case GoogleSignInResult.SignedIn(LoginResponse session) ->
                     ResponseEntity.ok(ApiResponse.ok(session, LOGIN_SUCCESSFUL));
             case GoogleSignInResult.Registered(LoginResponse session) ->
-                    ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(session, "Registration successful"));
+                    ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(session, REGISTRATION_SUCCESSFUL));
             case GoogleSignInResult.RoleRequired(GoogleRoleRequiredResponse details) ->
                     ResponseEntity.ok(ApiResponse.ok(details, ROLE_REQUIRED));
         };
