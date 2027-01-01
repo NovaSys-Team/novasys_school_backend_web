@@ -30,7 +30,12 @@ public class EmailVerificationService {
     static final Duration CODE_LIFETIME = Duration.ofMinutes(10);
     static final Duration RESEND_WAIT = Duration.ofSeconds(60);
     static final int MAX_CODES_PER_HOUR = 5;
+    /** The period MAX_CODES_PER_HOUR is counted over. */
+    static final Duration CODE_LIMIT_WINDOW = Duration.ofHours(1);
     static final int MAX_ATTEMPTS = 5;
+    /** Codes are 000000 to 999999: a random number below this limit, padded to 6 digits. */
+    static final int CODE_LIMIT = 1_000_000;
+    static final String CODE_FORMAT = "%06d";
 
     static final String NO_CODE = "No code was sent to this email. Please request a new code.";
     static final String CODE_USED = "This code has already been used. Please request a new code.";
@@ -106,12 +111,12 @@ public class EmailVerificationService {
         Instant now = Instant.now();
         if (codeRepository.countByEmailAndPurposeAndCreatedAtAfter(email, purpose, now.minus(RESEND_WAIT)) > 0
                 || codeRepository.countByEmailAndPurposeAndCreatedAtAfter(
-                        email, purpose, now.minus(Duration.ofHours(1))) >= MAX_CODES_PER_HOUR) {
+                        email, purpose, now.minus(CODE_LIMIT_WINDOW)) >= MAX_CODES_PER_HOUR) {
             log.info("{} code not sent to {}: rate limit reached", purpose, email);
             return null;
         }
 
-        String code = "%06d".formatted(random.nextInt(1_000_000));
+        String code = CODE_FORMAT.formatted(random.nextInt(CODE_LIMIT));
         codeRepository.markAllUsed(email, purpose); // an older code stops working when a new one is sent
         codeRepository.save(EmailVerificationCode.builder()
                 .email(email)

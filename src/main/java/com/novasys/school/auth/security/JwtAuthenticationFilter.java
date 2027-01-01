@@ -25,7 +25,8 @@ import java.util.Optional;
  * here: the request simply continues unauthenticated and the security chain answers 401.
  *
  * <p>Not a Spring bean on purpose: Spring Boot would otherwise run every Filter bean for every
- * request. It is created inside ParentApiSecurityConfig and only runs in that chain.
+ * request. ParentApiSecurityConfig, DriverApiSecurityConfig and TrackingApiSecurityConfig each
+ * create their own, so it only runs in those three chains.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
